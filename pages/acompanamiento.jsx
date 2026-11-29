@@ -206,11 +206,13 @@ const Semana = styled.div`
 
 const Tarea = styled.div`
   display: flex;
+  flex-wrap: wrap;
   gap: 11px;
   align-items: flex-start;
   padding: 9px 0;
   border-bottom: 1px dotted ${LINEA};
   &:last-child { border-bottom: 0; }
+  ${(p) => (p.$borrador ? `opacity:.82;` : "")}
 
   input[type="checkbox"] {
     width: 20px;
@@ -245,6 +247,69 @@ const Chico = styled.button`
   font-size: 0.78rem;
   padding: 2px 4px;
   &:hover { color: ${BURDEOS}; }
+`;
+
+const Chip = styled.span`
+  font-size: 0.65rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: ${BURDEOS};
+  background: ${BURDEOS_CLARO};
+  border-radius: 99px;
+  padding: 2px 7px;
+  white-space: nowrap;
+`;
+
+const Notas = styled.div`
+  /* La tarea es un flex que envuelve: con base 100% el detalle se lleva su propio renglón entero,
+     debajo del título, en vez de pelearle el ancho (grid-column acá no hace nada). */
+  flex: 1 0 100%;
+  margin: 3px 0 1px 31px;
+  color: ${SUAVE};
+  font-size: 0.89rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  a { color: ${BURDEOS}; }
+`;
+
+const Area = styled.textarea`
+  font: inherit;
+  color: inherit;
+  background: ${CREMA};
+  border: 1px solid ${LINEA};
+  border-radius: 7px;
+  padding: 10px 11px;
+  width: 100%;
+  min-height: 72px;
+  box-sizing: border-box;
+  resize: vertical;
+  &:focus-visible { outline: 2px solid ${BURDEOS}; outline-offset: 1px; }
+`;
+
+const Pestanas = styled.div`
+  display: flex;
+  gap: 4px;
+  margin-bottom: 12px;
+  button {
+    flex: 1;
+    background: none;
+    border: 1px solid ${LINEA};
+    border-radius: 7px;
+    padding: 8px;
+    font: inherit;
+    font-size: 0.85rem;
+    color: ${SUAVE};
+    cursor: pointer;
+  }
+  button[aria-pressed="true"] { background: ${BURDEOS}; border-color: ${BURDEOS}; color: #fff; }
+`;
+
+const TituloSemana = styled.div`
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
 `;
 
 const Nueva = styled.form`
@@ -419,9 +484,11 @@ function Login({ onEntro }) {
 // ——— Adentro ———
 
 function Adentro({ panel, refrescar, aviso, setAviso }) {
-  const { yo, gente, tareas, hoy } = panel;
+  const { yo, gente, tareas, hoy, plantilla = [] } = panel;
   const coach = yo.rol === "coach";
   const [elegido, setElegido] = React.useState(gente[0]?.id || null);
+  // "Gente" son las tareas de cada uno; "El programa" es la plantilla, el esqueleto de ella.
+  const [vista, setVista] = React.useState("gente");
 
   // Si la persona elegida ya no está en la lista (la borró, o es la primera carga), se cae a la primera.
   React.useEffect(() => {
@@ -460,24 +527,40 @@ function Adentro({ panel, refrescar, aviso, setAviso }) {
       {coach ? (
         <Grilla>
           <Panel as="aside">
-            <Rotulo>Gente</Rotulo>
-            <Gente>
-              {gente.map((p) => {
-                const mias = tareas.filter((t) => t.persona === p.id);
-                const hechas = mias.filter((t) => t.hecha).length;
-                return (
-                  <li key={p.id}>
-                    <button type="button" aria-current={p.id === persona?.id}
-                            onClick={() => setElegido(p.id)}>
-                      <span>{p.nombre}</span>
-                      <Cuenta as="span">{hechas}/{mias.length}</Cuenta>
-                    </button>
-                  </li>
-                );
-              })}
-            </Gente>
+            <Pestanas>
+              <button type="button" aria-pressed={vista === "gente"} onClick={() => setVista("gente")}>Gente</button>
+              <button type="button" aria-pressed={vista === "programa"} onClick={() => setVista("programa")}>El programa</button>
+            </Pestanas>
+            {vista === "gente" ? (
+              <Gente>
+                {gente.map((p) => {
+                  const mias = tareas.filter((t) => t.persona === p.id);
+                  const hechas = mias.filter((t) => t.hecha).length;
+                  const borradores = mias.filter((t) => !t.entregada).length;
+                  return (
+                    <li key={p.id}>
+                      <button type="button" aria-current={p.id === persona?.id}
+                              onClick={() => { setElegido(p.id); setVista("gente"); }}>
+                        <span>{p.nombre}</span>
+                        <Cuenta as="span">
+                          {hechas}/{mias.length}{borradores ? ` · ${borradores} sin soltar` : ""}
+                        </Cuenta>
+                      </button>
+                    </li>
+                  );
+                })}
+              </Gente>
+            ) : (
+              <Bajada style={{ margin: 0, fontSize: ".86rem" }}>
+                Los pasos generales, iguales para todos. Cuando sumes a alguien, sus semanas arrancan desde acá.
+              </Bajada>
+            )}
           </Panel>
-          <Panel>{detalle}</Panel>
+          <Panel>
+            {vista === "programa"
+              ? <Programa plantilla={plantilla} setAviso={setAviso} refrescar={refrescar} />
+              : detalle}
+          </Panel>
         </Grilla>
       ) : (
         <Panel>{detalle}</Panel>
@@ -509,6 +592,15 @@ function Detalle({ persona, tareas, hoy, coach, refrescar, setAviso }) {
     method: "DELETE", body: JSON.stringify({ id: t.id }),
   }));
 
+  // Soltar: hasta acá la tarea era un borrador que solo veía ella.
+  const soltar = (t) => hacer(() => pedir("/api/acompanamiento/tarea", {
+    method: "PATCH", body: JSON.stringify({ id: t.id, entregada: true }),
+  }));
+
+  const soltarSemana = (s) => hacer(() => pedir("/api/acompanamiento/tarea", {
+    method: "PATCH", body: JSON.stringify({ persona: persona.id, semana: s, entregada: true }),
+  }));
+
   return (
     <>
       <Cabeza>
@@ -519,29 +611,40 @@ function Detalle({ persona, tareas, hoy, coach, refrescar, setAviso }) {
 
       {semanasDe(persona).map((s) => {
         const dela = tareas.filter((t) => Number(t.semana) === s);
+        const sinSoltar = dela.filter((t) => !t.entregada).length;
         return (
           <Semana key={s}>
-            <h3>Semana {s} de {semanasDe(persona).length}</h3>
+            <TituloSemana>
+              <h3>Semana {s} de {semanasDe(persona).length}</h3>
+              {coach && sinSoltar ? (
+                <Chico type="button" onClick={() => soltarSemana(s)}>
+                  soltar la semana ({sinSoltar})
+                </Chico>
+              ) : null}
+            </TituloSemana>
             {dela.length === 0 ? <Vence>Sin tareas cargadas.</Vence> : null}
             {dela.map((t) =>
               editando === t.id ? (
                 <Editar key={t.id} tarea={t} persona={persona} onListo={() => setEditando(null)}
                         hacer={hacer} />
               ) : (
-                <Tarea key={t.id} $lista={t.hecha}>
+                <Tarea key={t.id} $lista={t.hecha} $borrador={coach && !t.entregada}>
                   <input type="checkbox" id={"t-" + t.id} checked={t.hecha}
                          aria-label={"Hecha: " + t.texto}
                          onChange={(e) => marcar(t, e.target.checked)} />
                   <label htmlFor={"t-" + t.id}>{t.texto}</label>
+                  {coach && !t.entregada ? <Chip>borrador</Chip> : null}
                   <Vence $ok={t.hecha && t.vence} $tarde={!t.hecha && t.vence && t.vence < hoy}>
                     {t.vence ? (!t.hecha && t.vence < hoy ? "venció " : "") + diaMes(t.vence) : ""}
                   </Vence>
                   {coach ? (
                     <>
+                      {!t.entregada ? <Chico type="button" onClick={() => soltar(t)}>soltar</Chico> : null}
                       <Chico type="button" onClick={() => setEditando(t.id)}>editar</Chico>
                       <Chico type="button" onClick={() => borrar(t)} aria-label={"Borrar: " + t.texto}>×</Chico>
                     </>
                   ) : null}
+                  {t.detalle ? <Notas>{t.detalle}</Notas> : null}
                 </Tarea>
               )
             )}
@@ -564,6 +667,7 @@ function Detalle({ persona, tareas, hoy, coach, refrescar, setAviso }) {
   );
 }
 
+// La tarea nueva nace en borrador: ella arma la semana entera y la suelta después de la sesión.
 function Agregar({ persona, hacer }) {
   const [texto, setTexto] = React.useState("");
   const [vence, setVence] = React.useState("");
@@ -581,21 +685,29 @@ function Agregar({ persona, hacer }) {
   }
 
   return (
-    <Nueva onSubmit={mandar}>
-      <Campo value={texto} onChange={(e) => setTexto(e.target.value)}
-             placeholder="Qué tiene que hacer" aria-label="Tarea nueva" required />
-      <Campo type="date" value={vence} onChange={(e) => setVence(e.target.value)}
-             aria-label="Para cuándo" />
-      <Elegir value={semana} onChange={(e) => setSemana(e.target.value)} aria-label="Semana">
-        {semanasDe(persona).map((s) => <option key={s} value={s}>Semana {s}</option>)}
-      </Elegir>
-      <Boton type="submit">Agregar</Boton>
-    </Nueva>
+    <>
+      <Nueva onSubmit={mandar}>
+        <Campo value={texto} onChange={(e) => setTexto(e.target.value)}
+               placeholder="Qué tiene que hacer" aria-label="Tarea nueva" required />
+        <Campo type="date" value={vence} onChange={(e) => setVence(e.target.value)}
+               aria-label="Para cuándo" />
+        <Elegir value={semana} onChange={(e) => setSemana(e.target.value)} aria-label="Semana">
+          {semanasDe(persona).map((s) => <option key={s} value={s}>Semana {s}</option>)}
+        </Elegir>
+        <Boton type="submit">Agregar</Boton>
+      </Nueva>
+      <Bajada style={{ margin: "7px 0 0", fontSize: ".84rem" }}>
+        Queda en borrador: la ves solo vos hasta que la sueltes. El detalle se lo agregás con "editar".
+      </Bajada>
+    </>
   );
 }
 
+// Acá es donde la tarea crece: después de cada reunión ella le suma al detalle lo que haga falta,
+// y el participante lo ve apenas la tarea está soltada.
 function Editar({ tarea, persona, onListo, hacer }) {
   const [texto, setTexto] = React.useState(tarea.texto);
+  const [detalle, setDetalle] = React.useState(tarea.detalle || "");
   const [vence, setVence] = React.useState(tarea.vence || "");
   const [semana, setSemana] = React.useState(tarea.semana);
 
@@ -603,23 +715,156 @@ function Editar({ tarea, persona, onListo, hacer }) {
     e.preventDefault();
     hacer(() => pedir("/api/acompanamiento/tarea", {
       method: "PATCH",
-      body: JSON.stringify({ id: tarea.id, texto, vence, semana }),
+      body: JSON.stringify({ id: tarea.id, texto, detalle, vence, semana }),
     }));
     onListo();
   }
 
   return (
-    <Nueva onSubmit={mandar}>
-      <Campo value={texto} onChange={(e) => setTexto(e.target.value)} aria-label="Texto de la tarea" required />
-      <Campo type="date" value={vence} onChange={(e) => setVence(e.target.value)} aria-label="Para cuándo" />
-      <Elegir value={semana} onChange={(e) => setSemana(e.target.value)} aria-label="Semana">
-        {semanasDe(persona).map((s) => <option key={s} value={s}>Semana {s}</option>)}
-      </Elegir>
-      <div style={{ display: "flex", gap: 6 }}>
+    <form onSubmit={mandar} style={{ borderBottom: "1px dotted " + LINEA, padding: "9px 0" }}>
+      <Nueva as="div" style={{ marginTop: 0 }}>
+        <Campo value={texto} onChange={(e) => setTexto(e.target.value)} aria-label="Texto de la tarea" required />
+        <Campo type="date" value={vence} onChange={(e) => setVence(e.target.value)} aria-label="Para cuándo" />
+        <Elegir value={semana} onChange={(e) => setSemana(e.target.value)} aria-label="Semana">
+          {semanasDe(persona).map((s) => <option key={s} value={s}>Semana {s}</option>)}
+        </Elegir>
+        <div />
+      </Nueva>
+      <div style={{ height: 7 }} />
+      <Area value={detalle} onChange={(e) => setDetalle(e.target.value)}
+            aria-label="Detalle de la tarea"
+            placeholder="El detalle: notas, links, lo que sumes después de cada reunión" />
+      <div style={{ display: "flex", gap: 6, marginTop: 7 }}>
         <Boton type="submit">Guardar</Boton>
         <BotonFino type="button" onClick={onListo}>Cancelar</BotonFino>
       </div>
-    </Nueva>
+    </form>
+  );
+}
+
+// ——— El programa: la plantilla, los pasos generales ———
+//
+// 29/11, Cande: "me gustaría que estén los pasos generales como para tenerlo organizado yo e irles
+// soltando a ellos las tareas". Esto es para ella sola: el participante no lo ve ni lo recibe.
+// Cuando suma a alguien, sus semanas arrancan copiando estos pasos como borradores.
+function Programa({ plantilla, setAviso, refrescar }) {
+  const [editando, setEditando] = React.useState(null);
+
+  async function hacer(fn) {
+    try {
+      await fn();
+      setAviso("");
+    } catch (e) {
+      setAviso(e.message);
+    }
+    refrescar();
+  }
+
+  const semanas = [...new Set(plantilla.map((p) => Number(p.semana)))].sort((a, b) => a - b);
+
+  return (
+    <>
+      <Cabeza>
+        <h2>El programa</h2>
+        <Cuenta>{plantilla.length} pasos</Cuenta>
+      </Cabeza>
+      <Bajada style={{ marginTop: 0 }}>
+        Los pasos generales, semana por semana, iguales para todos. Esto no lo ve nadie más que vos.
+      </Bajada>
+
+      {plantilla.length === 0 ? (
+        <Vacio><strong>Todavía no hay pasos</strong>Escribí abajo el primero y armá el esqueleto de las semanas.</Vacio>
+      ) : null}
+
+      {semanas.map((s) => (
+        <Semana key={s}>
+          <h3>Semana {s}</h3>
+          {plantilla.filter((p) => Number(p.semana) === s).map((paso) =>
+            editando === paso.id ? (
+              <EditarPaso key={paso.id} paso={paso} onListo={() => setEditando(null)} hacer={hacer} />
+            ) : (
+              <Tarea key={paso.id}>
+                <label style={{ marginLeft: 0 }}>{paso.texto}</label>
+                <Chico type="button" onClick={() => setEditando(paso.id)}>editar</Chico>
+                <Chico type="button" aria-label={"Borrar el paso: " + paso.texto}
+                       onClick={() => hacer(() => pedir("/api/acompanamiento/paso", {
+                         method: "DELETE", body: JSON.stringify({ id: paso.id }),
+                       }))}>×</Chico>
+                {paso.detalle ? <Notas style={{ marginLeft: 0 }}>{paso.detalle}</Notas> : null}
+              </Tarea>
+            )
+          )}
+        </Semana>
+      ))}
+
+      <AgregarPaso hacer={hacer} />
+    </>
+  );
+}
+
+function AgregarPaso({ hacer }) {
+  const [texto, setTexto] = React.useState("");
+  const [detalle, setDetalle] = React.useState("");
+  const [semana, setSemana] = React.useState(1);
+
+  function mandar(e) {
+    e.preventDefault();
+    if (!texto.trim()) return;
+    hacer(() => pedir("/api/acompanamiento/paso", {
+      method: "POST", body: JSON.stringify({ texto, detalle, semana }),
+    }));
+    setTexto("");
+    setDetalle("");
+  }
+
+  return (
+    <form onSubmit={mandar} style={{ marginTop: 18 }}>
+      <Fila as="div" style={{ marginTop: 0 }}>
+        <Campo value={texto} onChange={(e) => setTexto(e.target.value)}
+               placeholder="El paso: qué pasa esa semana" aria-label="Paso nuevo" required />
+        {/* Hasta 8: Hernán va con 6 semanas y nadie necesita más por ahora. */}
+        <Elegir value={semana} onChange={(e) => setSemana(e.target.value)} aria-label="Semana"
+                style={{ width: 130, flex: "none" }}>
+          {[1, 2, 3, 4, 5, 6, 7, 8].map((s) => <option key={s} value={s}>Semana {s}</option>)}
+        </Elegir>
+        <Boton type="submit" style={{ flex: "none" }}>Agregar</Boton>
+      </Fila>
+      <div style={{ height: 7 }} />
+      <Area value={detalle} onChange={(e) => setDetalle(e.target.value)}
+            aria-label="Detalle del paso" placeholder="El detalle (opcional)" />
+    </form>
+  );
+}
+
+function EditarPaso({ paso, onListo, hacer }) {
+  const [texto, setTexto] = React.useState(paso.texto);
+  const [detalle, setDetalle] = React.useState(paso.detalle || "");
+  const [semana, setSemana] = React.useState(paso.semana);
+
+  function mandar(e) {
+    e.preventDefault();
+    hacer(() => pedir("/api/acompanamiento/paso", {
+      method: "PATCH", body: JSON.stringify({ id: paso.id, texto, detalle, semana }),
+    }));
+    onListo();
+  }
+
+  return (
+    <form onSubmit={mandar} style={{ borderBottom: "1px dotted " + LINEA, padding: "9px 0" }}>
+      <Fila as="div" style={{ marginTop: 0 }}>
+        <Campo value={texto} onChange={(e) => setTexto(e.target.value)} aria-label="Texto del paso" required />
+        <Elegir value={semana} onChange={(e) => setSemana(e.target.value)} aria-label="Semana"
+                style={{ width: 130, flex: "none" }}>
+          {[1, 2, 3, 4, 5, 6, 7, 8].map((s) => <option key={s} value={s}>Semana {s}</option>)}
+        </Elegir>
+      </Fila>
+      <div style={{ height: 7 }} />
+      <Area value={detalle} onChange={(e) => setDetalle(e.target.value)} aria-label="Detalle del paso" />
+      <div style={{ display: "flex", gap: 6, marginTop: 7 }}>
+        <Boton type="submit">Guardar</Boton>
+        <BotonFino type="button" onClick={onListo}>Cancelar</BotonFino>
+      </div>
+    </form>
   );
 }
 

@@ -28,6 +28,7 @@ const {
 const { default: entrar } = await import("../pages/api/acompanamiento/entrar.js");
 const { default: datos } = await import("../pages/api/acompanamiento/datos.js");
 const { default: tarea } = await import("../pages/api/acompanamiento/tarea.js");
+const { default: paso } = await import("../pages/api/acompanamiento/paso.js");
 
 // ——— Las piezas sueltas ———
 
@@ -117,9 +118,12 @@ function baseDelPanel({ sesion = HUELLA_ANDY, quien = "p-andy", rol = "participa
     { id: "p-andy", nombre: "Andy Menutti", email: "andymenutti@gmail.com", rol: "participante", semanas: 4, acuerdo: null, inicio: "2026-11-23" },
   ];
   const tareas = [
-    { id: "h1a", persona: "p-hernan", semana: 1, texto: "Corregir el CV", hecha: true, vence: "2026-11-23", hechaEl: "2026-11-24" },
-    { id: "a1a", persona: "p-andy", semana: 1, texto: "La plomería del GitHub", hecha: false, vence: "2026-11-27", hechaEl: null },
+    { id: "h1a", persona: "p-hernan", semana: 1, texto: "Corregir el CV", detalle: null, hecha: true, entregada: true, vence: "2026-11-23", hechaEl: "2026-11-24" },
+    { id: "a1a", persona: "p-andy", semana: 1, texto: "La plomería del GitHub", detalle: "el link borrado", hecha: false, entregada: true, vence: "2026-11-27", hechaEl: null },
+    // Esta la está preparando ella: Andy todavía no tiene que verla.
+    { id: "a3a", persona: "p-andy", semana: 3, texto: "LO QUE ELLA TODAVIA NO SOLTO", detalle: null, hecha: false, entregada: false, vence: null, hechaEl: null },
   ];
+  const plantilla = [{ id: "p-diag", semana: 1, texto: "Diagnóstico", detalle: "En la primera llamada..." }];
   base.reiniciar({});
   base.otras = async (t, p) => {
     if (/^CREATE TABLE|^CREATE UNIQUE INDEX|^CREATE INDEX|^DELETE FROM acomp_sesiones WHERE vence/.test(t)) return { rows: [] };
@@ -138,12 +142,23 @@ function baseDelPanel({ sesion = HUELLA_ANDY, quien = "p-andy", rol = "participa
     if (t.includes("FROM acomp_personas WHERE id =")) {
       return { rows: personas.filter((x) => x.id === p[0]) };
     }
-    if (t.includes("FROM acomp_tareas WHERE persona = ANY")) {
-      return { rows: tareas.filter((x) => p[0].includes(x.persona)) };
+    if (t.includes("FROM acomp_tareas") && t.includes("persona = ANY")) {
+      // El orden es el del SQL: primero la lista de personas, después `soyCoach` (ver panelDe).
+      const [ids, soyCoach] = p;
+      return { rows: tareas.filter((x) => ids.includes(x.persona) && (soyCoach || x.entregada)) };
     }
-    if (t.startsWith("SELECT persona FROM acomp_tareas")) {
+    if (t.startsWith("SELECT id, semana, texto, detalle FROM acomp_plantilla")) return { rows: plantilla };
+    if (t.startsWith("SELECT persona, entregada FROM acomp_tareas")) {
       const x = tareas.find((y) => y.id === p[0]);
-      return { rows: x ? [{ persona: x.persona }] : [] };
+      return { rows: x ? [{ persona: x.persona, entregada: x.entregada }] : [] };
+    }
+    if (t.startsWith("UPDATE acomp_tareas SET entregada = TRUE WHERE persona")) return { rowCount: 1, rows: [] };
+    if (t.startsWith("UPDATE acomp_tareas SET entregada")) {
+      const x = tareas.find((y) => y.id === p[1]);
+      return { rows: x ? [{ ...x, entregada: p[0] }] : [] };
+    }
+    if (t.startsWith("INSERT INTO acomp_plantilla") || t.startsWith("UPDATE acomp_plantilla") || t.startsWith("DELETE FROM acomp_plantilla")) {
+      return { rowCount: 1, rows: [{ id: "p-diag", semana: 1, texto: "editado", detalle: null }] };
     }
     if (t.startsWith("UPDATE acomp_tareas SET hecha")) {
       const x = tareas.find((y) => y.id === p[2]);
@@ -205,6 +220,64 @@ test("un participante recibe SOLO sus tareas, no las del otro", async () => {
   assert.deepEqual(res.cuerpo.gente.map((g) => g.id), ["p-andy"]);
   assert.deepEqual(res.cuerpo.tareas.map((t) => t.id), ["a1a"]);
   assert.ok(!JSON.stringify(res.cuerpo).includes("Corregir el CV"), "no puede filtrarse la tarea de Hernán");
+  assert.ok(!JSON.stringify(res.cuerpo).includes("LO QUE ELLA TODAVIA NO SOLTO"),
+    "un borrador no puede salir, ni siquiera en el JSON: ella todavía no se lo dio");
+  assert.deepEqual(res.cuerpo.plantilla, [], "la plantilla es el esqueleto de ella, no se manda");
+});
+
+test("el participante ve el detalle de lo que SI le soltaron", async () => {
+  baseDelPanel({ quien: "p-andy", rol: "participante" });
+  const res = respuesta();
+  await datos({ method: "GET", headers: { cookie: "ogh_acomp=" + COOKIE_ANDY } }, res);
+  assert.equal(res.cuerpo.tareas[0].detalle, "el link borrado");
+});
+
+test("un borrador no se puede tildar desde afuera", async () => {
+  baseDelPanel({ quien: "p-andy", rol: "participante" });
+  const res = respuesta();
+  await tarea(pedido({ method: "PATCH", headers: { cookie: "ogh_acomp=" + COOKIE_ANDY }, body: { id: "a3a", hecha: true } }), res);
+  assert.equal(res.codigo, 404, "para él esa tarea todavía no existe");
+});
+
+test("soltar una tarea, y una semana entera, es solo de Cande", async () => {
+  baseDelPanel({ quien: "p-andy", rol: "participante" });
+  const una = respuesta();
+  await tarea(pedido({ method: "PATCH", headers: { cookie: "ogh_acomp=" + COOKIE_ANDY }, body: { id: "a3a", entregada: true } }), una);
+  assert.equal(una.codigo, 403);
+
+  const semana = respuesta();
+  await tarea(pedido({ method: "PATCH", headers: { cookie: "ogh_acomp=" + COOKIE_ANDY }, body: { persona: "p-andy", semana: 3, entregada: true } }), semana);
+  assert.equal(semana.codigo, 403);
+});
+
+test("Cande suelta una tarea y una semana entera", async () => {
+  baseDelPanel({ quien: "p-cande", rol: "coach" });
+  const una = respuesta();
+  await tarea(pedido({ method: "PATCH", headers: { cookie: "ogh_acomp=" + COOKIE_ANDY }, body: { id: "a3a", entregada: true } }), una);
+  assert.equal(una.codigo, 200);
+  assert.equal(una.cuerpo.tarea.entregada, true);
+
+  const semana = respuesta();
+  await tarea(pedido({ method: "PATCH", headers: { cookie: "ogh_acomp=" + COOKIE_ANDY }, body: { persona: "p-andy", semana: 3, entregada: true } }), semana);
+  assert.equal(semana.codigo, 200);
+  assert.equal(semana.cuerpo.soltadas, 1);
+});
+
+test("Cande ve sus borradores y la plantilla; el participante, ninguna de las dos", async () => {
+  baseDelPanel({ quien: "p-cande", rol: "coach" });
+  const res = respuesta();
+  await datos({ method: "GET", headers: { cookie: "ogh_acomp=" + COOKIE_ANDY } }, res);
+  assert.ok(res.cuerpo.tareas.some((t) => t.id === "a3a" && !t.entregada));
+  assert.deepEqual(res.cuerpo.plantilla.map((p) => p.texto), ["Diagnóstico"]);
+});
+
+test("el programa lo arma Cande, no el participante", async () => {
+  baseDelPanel({ quien: "p-andy", rol: "participante" });
+  for (const [metodo, body] of [["POST", { texto: "un paso mío" }], ["PATCH", { id: "p-diag", texto: "x" }], ["DELETE", { id: "p-diag" }]]) {
+    const res = respuesta();
+    await paso(pedido({ method: metodo, headers: { cookie: "ogh_acomp=" + COOKIE_ANDY }, body }), res);
+    assert.equal(res.codigo, 403, metodo);
+  }
 });
 
 test("Cande ve a los dos", async () => {
@@ -213,7 +286,7 @@ test("Cande ve a los dos", async () => {
   await datos({ method: "GET", headers: { cookie: "ogh_acomp=" + COOKIE_ANDY } }, res);
   assert.equal(res.codigo, 200);
   assert.deepEqual(res.cuerpo.gente.map((g) => g.id), ["p-hernan", "p-andy"]);
-  assert.equal(res.cuerpo.tareas.length, 2);
+  assert.equal(res.cuerpo.tareas.length, 3, "las dos entregadas y el borrador que está preparando");
 });
 
 test("el participante puede tildar lo suyo y no lo del otro", async () => {

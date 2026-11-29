@@ -1,10 +1,15 @@
-// Marcar, crear, editar y borrar tareas.
+// Marcar, crear, editar, soltar y borrar tareas.
 //
 // Marcar la puede marcar cualquiera de los dos: es el punto de todo esto, que el que la hizo la
-// tilde y el otro lo vea. Crear, editar y borrar es solo de Cande (rol "coach"), porque las tareas
-// las da ella en la sesión. Eso lo decide el servidor en lib/acompanamiento.js, no la página.
+// tilde y el otro lo vea. Crear, editar, soltar y borrar es solo de Cande (rol "coach"), porque las
+// tareas las da ella en la sesión. Eso lo decide el servidor en lib/acompanamiento.js, no la página.
+//
+// Soltar (`entregada`) es lo que hace que el participante vea la tarea: hasta entonces es un
+// borrador de ella. Con `persona` y `semana` en vez de `id` se suelta una semana entera de una, que
+// es como las va a dar.
 import {
-  borrarTarea, crearTarea, editarTarea, hayBase, marcarTarea, quienEs, tokenDeCookie,
+  borrarTarea, crearTarea, editarTarea, entregarSemana, entregarTarea, hayBase, marcarTarea,
+  quienEs, tokenDeCookie,
 } from "../../../lib/acompanamiento";
 
 export default async function handler(req, res) {
@@ -23,6 +28,8 @@ export default async function handler(req, res) {
   const b = req.body || {};
   const id = String(b.id || "").slice(0, 60);
   const texto = typeof b.texto === "string" ? b.texto.trim().slice(0, 1000) : undefined;
+  // El detalle crece reunión a reunión, así que tiene lugar de sobra para notas y links.
+  const detalle = typeof b.detalle === "string" ? b.detalle.slice(0, 8000) : undefined;
 
   try {
     if (req.method === "PATCH") {
@@ -31,13 +38,21 @@ export default async function handler(req, res) {
         const t = await marcarTarea(yo, id, b.hecha);
         return t ? res.status(200).json({ ok: true, tarea: t }) : res.status(404).json({ error: "Esa tarea no es tuya." });
       }
-      const t = await editarTarea(yo, id, { texto, vence: b.vence, semana: b.semana });
+      if (typeof b.entregada === "boolean") {
+        if (b.persona && b.semana !== undefined) {
+          const r = await entregarSemana(yo, String(b.persona).slice(0, 60), b.semana);
+          return r ? res.status(200).json({ ok: true, ...r }) : res.status(403).json({ error: "Las tareas las suelta Cande." });
+        }
+        const t = await entregarTarea(yo, id, b.entregada);
+        return t ? res.status(200).json({ ok: true, tarea: t }) : res.status(403).json({ error: "Las tareas las suelta Cande." });
+      }
+      const t = await editarTarea(yo, id, { texto, detalle, vence: b.vence, semana: b.semana });
       return t ? res.status(200).json({ ok: true, tarea: t }) : res.status(403).json({ error: "Las tareas las edita Cande." });
     }
 
     if (req.method === "POST") {
       if (!texto) return res.status(400).json({ error: "Escribí qué tiene que hacer." });
-      const t = await crearTarea(yo, { persona: String(b.persona || "").slice(0, 60), texto, vence: b.vence, semana: b.semana });
+      const t = await crearTarea(yo, { persona: String(b.persona || "").slice(0, 60), texto, detalle, vence: b.vence, semana: b.semana });
       return t ? res.status(200).json({ ok: true, tarea: t }) : res.status(403).json({ error: "Las tareas las carga Cande." });
     }
 

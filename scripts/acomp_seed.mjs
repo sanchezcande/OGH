@@ -63,11 +63,13 @@ let nuevas = 0;
 for (const [id, persona, semana, texto, vence] of TAREAS) {
   const hechaEl = YA_HECHAS[id] || null;
   const { rows } = await sql`
-    INSERT INTO acomp_tareas (id, persona, semana, texto, vence, hecha, hecha_el)
+    INSERT INTO acomp_tareas (id, persona, semana, texto, vence, hecha, hecha_el, entregada)
     VALUES (${id}, ${persona}, ${semana}, ${texto}, ${fechaValida(vence)},
-            ${Boolean(hechaEl)}, ${hechaEl})
+            ${Boolean(hechaEl)}, ${hechaEl}, TRUE)
     ON CONFLICT (id) DO UPDATE SET
-      semana = EXCLUDED.semana, texto = EXCLUDED.texto, vence = EXCLUDED.vence
+      semana = EXCLUDED.semana, texto = EXCLUDED.texto, vence = EXCLUDED.vence,
+      -- Estas 21 ya se las dio en la sesión: nacen entregadas, no en borrador.
+      entregada = TRUE
     RETURNING (xmax = 0) AS es_nueva`;
   if (rows[0]?.es_nueva) nuevas++;
 }
