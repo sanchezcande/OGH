@@ -214,6 +214,15 @@ const BLOQUES = [
     mas: [],
   },
   {
+    // 30/11/2026: un dev en los DMs de esta semana ("tenes idea como estan las busquedas en
+    // ciberseguridad?"). Sale de DATOS "Que roles le piden las empresas" y de roles en red_devs,
+    // con el mismo marco de "que-rol-crece": lo que le entra a ella, no el mercado.
+    id: "ciberseguridad",
+    q: "Tenés idea cómo están las búsquedas en ciberseguridad",
+    r: `Te cuento lo que me entra a mí, que son pocas búsquedas: se reparten casi parejo entre backend, frontend e IA. Full stack me lo pidieron una vez, DevOps una, y de las empresas que me dijeron qué rol buscan, ninguna me pidió ciberseguridad. Del otro lado, de los ${nro(DATOS.n)} que se anotaron en la red, el ${PCT_TRES}% es full-stack, backend o frontend. Si ciberseguridad es lo tuyo, seguí, pero no la elijas pensando que es lo que más se pide. Predicción no te hago, porque no la tengo. Te hablo de lo que veo yo, no del mercado.`,
+    mas: [],
+  },
+  {
     id: "quien-soy",
     q: "Quién escribe esto",
     r: "Candelaria Sanchez, founder de OpenGateHub. Entrevisto y selecciono developers de Latinoamérica para empresas que contratan en remoto, y los perfiles los miro yo, de a uno, sin filtros automáticos. Lo que voy viendo en cada CV lo cuento en Instagram, @candelaria.sanchezg.",
