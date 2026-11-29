@@ -10,7 +10,7 @@
 //
 // 30/11/2026: el producto pasó a 773 USD en Gumroad y se creó ahí el código INCENTIVO, 300 USD menos.
 // Este link hace lo mismo en pesos, con la MISMA palabra, para que ella diga una sola en la llamada:
-//   /api/pagar-1a1                      → precio de lista (los 773, a la misma cotización de siempre)
+//   /api/pagar-1a1                      → precio de lista (los 773 al dólar oficial)
 //   /api/pagar-1a1?codigo=incentivo     → con el descuento (los 473, que es lo que venía cobrando)
 //   /api/pagar-1a1?incentivo            → lo mismo, por si lo escribe corto
 // MercadoPago no tiene códigos de descuento como Gumroad: acá el precio lo pone este endpoint, así
@@ -19,8 +19,11 @@
 //
 // Config en Vercel:
 //   MP_ACCESS_TOKEN               → el mismo de pagar-pesos
-//   MP_PRECIO_1A1_LISTA_ARS       → el precio de lista en pesos (por defecto 1176500, los USD 773)
-//   MP_PRECIO_1A1_INCENTIVO_ARS   → el precio con INCENTIVO (por defecto 720000, los USD 473)
+//   MP_PRECIO_1A1_LISTA_ARS       → el precio de lista en pesos (por defecto 1236800, los USD 773)
+//   MP_PRECIO_1A1_INCENTIVO_ARS   → el precio con INCENTIVO (por defecto 756800, los USD 473)
+// Los dos salen del dolar oficial a 1.600 (30/11/2026: 1.575 compra / 1.625 venta). La diferencia
+// entre uno y otro son los 300 USD del codigo, 480.000 pesos. Cuando el dolar se mueva hay que
+// tocar los dos juntos, o el descuento deja de ser de 300.
 // Nombres nuevos a propósito: el viejo MP_PRECIO_1A1_ARS quedó con los 720000 cargados y, si se
 // siguiera leyendo, el precio de lista habría seguido saliendo con el descuento puesto para todos.
 //
@@ -30,8 +33,8 @@ import { guardarEvento, hayBase } from "../../lib/db";
 import { avisar } from "../../lib/notificar";
 
 const SITIO = "https://www.opengatehub.com";
-const PRECIO = Number(process.env.MP_PRECIO_1A1_LISTA_ARS || 1176500);
-const PRECIO_INCENTIVO = Number(process.env.MP_PRECIO_1A1_INCENTIVO_ARS || 720000);
+const PRECIO = Number(process.env.MP_PRECIO_1A1_LISTA_ARS || 1236800);
+const PRECIO_INCENTIVO = Number(process.env.MP_PRECIO_1A1_INCENTIVO_ARS || 756800);
 const CUOTAS = 12;
 
 /** El único código que existe hoy. Se escribe igual que el de Gumroad para no tener dos palabras. */

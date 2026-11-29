@@ -15,8 +15,8 @@ process.env.MP_ACCESS_TOKEN = "token-de-prueba";
 
 const { default: pagar, conCodigo, CODIGO } = await import("../pages/api/pagar-1a1.js");
 
-const LISTA = 1176500;      // los 773 USD a la misma cotización de siempre (~1.522)
-const CON_CODIGO = 720000;  // los 473 USD, que es lo que venía cobrando este link
+const LISTA = 1236800;      // los 773 USD al dólar oficial de hoy (1.600)
+const CON_CODIGO = 756800;  // los 473 USD al mismo dólar. La diferencia son los 300 del código
 
 /** Corre el endpoint con un MercadoPago de mentira y devuelve adónde redirigió y qué pidió. */
 async function correr(query, { cae = false } = {}) {
@@ -39,6 +39,7 @@ test("sin codigo cobra el precio de lista, no los 473 viejos", async () => {
   const { pedido } = await correr({});
   assert.equal(pedido.items[0].unit_price, LISTA);
   assert.notEqual(pedido.items[0].unit_price, CON_CODIGO);
+  assert.notEqual(pedido.items[0].unit_price, 720000, "720.000 era el precio con el dólar viejo");
   assert.match(pedido.external_reference, /^1a1-pesos-\d+$/);
 });
 
@@ -48,6 +49,11 @@ test("con el codigo cobra el precio con el incentivo y queda anotado en la refer
     assert.equal(pedido.items[0].unit_price, CON_CODIGO);
     assert.match(pedido.external_reference, /^1a1-pesos-incentivo-\d+$/);
   }
+});
+
+test("la diferencia entre los dos precios son los 300 USD del codigo", () => {
+  // Si alguien toca un precio y se olvida del otro, el descuento deja de ser de 300 y nadie se entera.
+  assert.equal(LISTA - CON_CODIGO, 480000);   // 300 USD al mismo dólar de los dos
 });
 
 test("la palabra es la misma que la de Gumroad", () => {
