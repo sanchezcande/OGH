@@ -21,7 +21,10 @@ test("el pago se reconoce como 1 a 1 por su external_reference", () => {
 });
 
 test("si MercadoPago falla, manda al checkout en dólares y no a un error", () => {
-  assert.ok((src.match(/res\.redirect\(302, DOLARES\)/g) || []).length >= 3);
+  // 30/11: las tres salidas pasaron de `DOLARES` a `aDolares`, que es el mismo checkout cuando no
+  // hay código y el checkout CON el descuento puesto cuando sí (ver pagar1a1Incentivo.test.mjs).
+  assert.ok((src.match(/res\.redirect\(302, aDolares\)/g) || []).length >= 3);
+  assert.match(src, /const aDolares = codigo \? DOLARES_INCENTIVO : DOLARES;/);
   assert.equal(/res\.status\(500\)/.test(src), false);
 });
 
