@@ -29,6 +29,7 @@ const { default: entrar } = await import("../pages/api/acompanamiento/entrar.js"
 const { default: datos } = await import("../pages/api/acompanamiento/datos.js");
 const { default: tarea } = await import("../pages/api/acompanamiento/tarea.js");
 const { default: paso } = await import("../pages/api/acompanamiento/paso.js");
+const { default: postulacion } = await import("../pages/api/acompanamiento/postulacion.js");
 
 // ——— Las piezas sueltas ———
 
@@ -124,6 +125,10 @@ function baseDelPanel({ sesion = HUELLA_ANDY, quien = "p-andy", rol = "participa
     { id: "a3a", persona: "p-andy", semana: 3, texto: "LO QUE ELLA TODAVIA NO SOLTO", detalle: null, hecha: false, entregada: false, vence: null, hechaEl: null },
   ];
   const plantilla = [{ id: "p-diag", semana: 1, texto: "Diagnóstico", detalle: "En la primera llamada..." }];
+  const posts = [
+    { id: "q-andy", persona: "p-andy", empresa: "Una empresa de Andy", puesto: null, link: null, estado: "Postulado", nota: null, fecha: "2026-11-28" },
+    { id: "q-hernan", persona: "p-hernan", empresa: "LA EMPRESA DE HERNAN", puesto: null, link: null, estado: "Entrevista", nota: null, fecha: "2026-11-27" },
+  ];
   base.reiniciar({});
   base.otras = async (t, p) => {
     if (/^CREATE TABLE|^CREATE UNIQUE INDEX|^CREATE INDEX|^DELETE FROM acomp_sesiones WHERE vence/.test(t)) return { rows: [] };
@@ -148,6 +153,23 @@ function baseDelPanel({ sesion = HUELLA_ANDY, quien = "p-andy", rol = "participa
       return { rows: tareas.filter((x) => ids.includes(x.persona) && (soyCoach || x.entregada)) };
     }
     if (t.startsWith("SELECT id, semana, texto, detalle FROM acomp_plantilla")) return { rows: plantilla };
+    if (t.includes("FROM acomp_postulaciones WHERE persona = ANY")) {
+      return { rows: posts.filter((x) => p[0].includes(x.persona)) };
+    }
+    if (t.startsWith("SELECT persona FROM acomp_postulaciones")) {
+      const x = posts.find((y) => y.id === p[0]);
+      return { rows: x ? [{ persona: x.persona }] : [] };
+    }
+    if (t.startsWith("SELECT 1 FROM acomp_personas")) {
+      return { rows: personas.some((x) => x.id === p[0]) ? [{ "?column?": 1 }] : [] };
+    }
+    if (t.startsWith("INSERT INTO acomp_postulaciones")) {
+      return { rows: [{ id: "q-nueva", persona: p[1], empresa: p[2], estado: p[6], fecha: p[5] }] };
+    }
+    if (t.startsWith("UPDATE acomp_postulaciones")) {
+      return { rows: [{ id: p[p.length - 1], estado: "Entrevista" }] };
+    }
+    if (t.startsWith("DELETE FROM acomp_postulaciones")) return { rowCount: 1, rows: [] };
     if (t.startsWith("SELECT persona, entregada FROM acomp_tareas")) {
       const x = tareas.find((y) => y.id === p[0]);
       return { rows: x ? [{ persona: x.persona, entregada: x.entregada }] : [] };
@@ -269,6 +291,46 @@ test("Cande ve sus borradores y la plantilla; el participante, ninguna de las do
   await datos({ method: "GET", headers: { cookie: "ogh_acomp=" + COOKIE_ANDY } }, res);
   assert.ok(res.cuerpo.tareas.some((t) => t.id === "a3a" && !t.entregada));
   assert.deepEqual(res.cuerpo.plantilla.map((p) => p.texto), ["Diagnóstico"]);
+});
+
+test("la planilla: cada uno ve y carga solo la suya", async () => {
+  baseDelPanel({ quien: "p-andy", rol: "participante" });
+  const ve = respuesta();
+  await datos({ method: "GET", headers: { cookie: "ogh_acomp=" + COOKIE_ANDY } }, ve);
+  assert.deepEqual(ve.cuerpo.postulaciones.map((q) => q.id), ["q-andy"]);
+  assert.ok(!JSON.stringify(ve.cuerpo).includes("LA EMPRESA DE HERNAN"));
+
+  // La carga ÉL: es su parte del trato, a diferencia de las tareas.
+  const carga = respuesta();
+  await postulacion(pedido({ headers: { cookie: "ogh_acomp=" + COOKIE_ANDY }, body: { persona: "p-andy", empresa: "Otra" } }), carga);
+  assert.equal(carga.codigo, 200);
+
+  // Pero no en la planilla del otro.
+  const ajena = respuesta();
+  await postulacion(pedido({ headers: { cookie: "ogh_acomp=" + COOKIE_ANDY }, body: { persona: "p-hernan", empresa: "Otra" } }), ajena);
+  assert.equal(ajena.codigo, 403);
+
+  const borrarAjena = respuesta();
+  await postulacion(pedido({ method: "DELETE", headers: { cookie: "ogh_acomp=" + COOKIE_ANDY }, body: { id: "q-hernan" } }), borrarAjena);
+  assert.equal(borrarAjena.codigo, 403);
+});
+
+test("Cande ve y toca las planillas de los dos", async () => {
+  baseDelPanel({ quien: "p-cande", rol: "coach" });
+  const ve = respuesta();
+  await datos({ method: "GET", headers: { cookie: "ogh_acomp=" + COOKIE_ANDY } }, ve);
+  assert.equal(ve.cuerpo.postulaciones.length, 2);
+
+  const edita = respuesta();
+  await postulacion(pedido({ method: "PATCH", headers: { cookie: "ogh_acomp=" + COOKIE_ANDY }, body: { id: "q-hernan", estado: "Entrevista" } }), edita);
+  assert.equal(edita.codigo, 200);
+});
+
+test("una postulación sin empresa no entra", async () => {
+  baseDelPanel({ quien: "p-andy", rol: "participante" });
+  const res = respuesta();
+  await postulacion(pedido({ headers: { cookie: "ogh_acomp=" + COOKIE_ANDY }, body: { persona: "p-andy", empresa: "   " } }), res);
+  assert.equal(res.codigo, 400);
 });
 
 test("el programa lo arma Cande, no el participante", async () => {
