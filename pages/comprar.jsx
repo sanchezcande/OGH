@@ -151,7 +151,7 @@ export async function getServerSideProps({ req, query }) {
       // seguido (VPN, viajando, vivir afuera), y es solo el plan B.
       paisDetectado: delFormulario || paisDeCabecera(req.headers["x-vercel-ip-country"]),
       delFormulario: Boolean(delFormulario),
-      precioArs: Number(process.env.MP_PRECIO_ARS || 39750),
+      precioArs: Number(process.env.MP_PRECIO_ARS || 43990),
       precioUsd: Number(process.env.PRECIO_USD || 27),
     },
   };

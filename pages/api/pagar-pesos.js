@@ -14,7 +14,9 @@
 //
 // Config en Vercel:
 //   MP_ACCESS_TOKEN  → el token productivo de la app "Checkout Pro"
-//   MP_PRECIO_ARS    → el precio en pesos (por defecto 39750, que es lo que cobraba el link viejo)
+//   MP_PRECIO_ARS    → el precio en pesos (por defecto 43990: los 27 USD al oficial de 1.630 del
+//                      01/12/2026. Si lo cambiás, cambialo TAMBIÉN en pages/comprar.jsx, que es el
+//                      número que ve la persona antes de apretar)
 //   MP_CODIGO_URL    → el link de Gumroad con el código puesto (el mismo que usa mp-webhook)
 //
 // Si MercadoPago no contesta, NO se muestra un error: se manda al checkout en dólares de siempre.
@@ -24,7 +26,7 @@ import { paisDeclarado, referenciaDePesos } from "../../lib/paisCompra";
 import { avisar } from "../../lib/notificar";
 
 const SITIO = "https://www.opengatehub.com";
-const PRECIO = Number(process.env.MP_PRECIO_ARS || 39750);
+const PRECIO = Number(process.env.MP_PRECIO_ARS || 43990);
 const CODIGO_URL = process.env.MP_CODIGO_URL || "https://get.opengatehub.com/l/acelerador-de-carrera/PARAVOS";
 const DOLARES = "https://get.opengatehub.com/l/acelerador-de-carrera";
 
