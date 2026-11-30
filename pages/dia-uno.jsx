@@ -4,12 +4,28 @@ import styled, { createGlobalStyle } from "styled-components";
 
 import { useTrampa } from "../lib/trampaForm";
 
-// El panel del acompañamiento 1 a 1: las tareas de cada semana, que marcan Cande y la persona.
+// "Día uno": el panel del acompañamiento 1 a 1, las tareas de cada semana que marcan Cande y la
+// persona.
 //
 // 29/11/2026. Antes las tareas vivían en un dossier HTML por sesión y en WhatsApp, así que nadie
 // sabía qué estaba hecho. Cande, textual: "estaría bueno que sea tipo una parte de opengatehub, no?
 // y que tengan usuario y clave y que se recuerde en el browser o algo así, así la ingresan una sola
 // vez".
+//
+// El nombre lo eligió ella el 30/11, después de ver "Acompañamiento 1 a 1" y decir "más marketing,
+// que se sientan que son parte de algo no se, que están avanzando hacia su trabajo, medio brainwash
+// que ya tienen trabajo quizás me gustaría".
+//
+// Por qué "Día uno" solo, sin "tu": es el nombre del lugar, no una promesa con fecha. Ese título lo
+// van a leer unas treinta veces en seis semanas, y "tu día uno" en la semana 5 sin oferta se lee
+// como un reproche. El empuje va en el nombre de cada semana (SEMANAS), que sube hasta Día uno: la
+// última semana SIEMPRE es Día uno y las anteriores rotan las otras tres, así la escalera sirve
+// igual para los 6 de Hernán que para los 4 de Andy. Las frases son de ella, tal cual: el 30/11
+// probé agregarles una cola ("Empieza acá", "se arma con esto") y las rechazó, "me gustaban antes
+// más simples".
+//
+// Las rutas de la API siguen diciendo /api/acompanamiento: nadie las ve y renombrarlas no le cambia
+// nada a ellos.
 //
 // El diseño es el que ella aprobó como artifact: negro y burdeos, dos columnas que en el celular
 // pasan a una. Desde el celular lo abren ellos, así que eso manda: los tildes son grandes y nada
@@ -377,6 +393,19 @@ const Salir = styled.button`
 // ——— Ayudas ———
 
 const diaMes = (f) => (f ? f.slice(8, 10) + "/" + f.slice(5, 7) : "");
+
+// El nombre de cada semana, la escalera que sube hasta el nombre del panel. Son frases de Cande,
+// tal cual: nada de colas ni de explicaciones.
+//
+// La última semana SIEMPRE es "Día uno" y la anterior "Tu lunes uno", que es la más inminente de
+// las tres; el resto rotan. Así la escalera termina igual con los 6 de Hernán que con los 4 de
+// Andy, que es lo que ella aprobó el 30/11.
+const ESCALERA = ["Camino a tu día uno", "Tu próximo primer día", "Tu lunes uno"];
+export function nombreSemana(s, total) {
+  if (s >= total) return "Día uno";
+  if (s === total - 1) return "Tu lunes uno";
+  return ESCALERA[(s - 1) % ESCALERA.length];
+}
 const semanasDe = (p) => Array.from({ length: Number(p?.semanas) || 4 }, (_, i) => i + 1);
 
 async function pedir(url, opciones) {
@@ -414,7 +443,7 @@ export default function Acompanamiento() {
   return (
     <>
       <Head>
-        <title>Acompañamiento 1 a 1 | OpenGateHub</title>
+        <title>Día uno | OpenGateHub</title>
         {/* Esto es de ellos y de ella, no del sitio: no tiene que aparecer en Google. */}
         <meta name="robots" content="noindex,nofollow" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -460,8 +489,8 @@ function Login({ onEntro }) {
 
   return (
     <Entrada>
-      <Titulo>Acompañamiento 1 a 1</Titulo>
-      <Bajada>Entrá con tu mail y la clave que te pasó Cande. Queda guardado en este navegador, no hace falta entrar de nuevo.</Bajada>
+      <Titulo>Día uno</Titulo>
+      <Bajada>Entrá con tu mail y la clave que te pasó Cande. Queda guardado en este navegador: entrás una vez y listo.</Bajada>
       <Panel as="form" onSubmit={entrar}>
         {error ? <Aviso role="alert">{error}</Aviso> : null}
         <Rotulo as="label" htmlFor="mail">Mail</Rotulo>
@@ -513,12 +542,15 @@ function Adentro({ panel, refrescar, aviso, setAviso }) {
     <>
       <Cabeza>
         <div>
-          <Titulo>Acompañamiento 1 a 1</Titulo>
+          <Titulo>Día uno</Titulo>
           <Bajada style={{ margin: "4px 0 0" }}>
             {coach
               ? "Las tareas de cada persona, semana por semana. Lo que marque cualquiera de los dos lo ve el otro."
-              : `Hola, ${yo.nombre.split(" ")[0]}. Tildá lo que vayas terminando: Cande lo ve.`}
+              : `Hola, ${yo.nombre.split(" ")[0]}. Cada cosa que tildás acá te acerca a tu día uno. Lo veo yo del otro lado.`}
           </Bajada>
+          {/* Lo único que les dice que hay alguien más adentro, sin mostrarles nada del otro. El
+              título no da pertenencia; esto sí. */}
+          {coach ? null : <Bajada style={{ margin: "6px 0 0", fontSize: ".84rem" }}>Sos uno de los 5 lugares de este mes.</Bajada>}
         </div>
         <Salir type="button" onClick={salir}>Salir</Salir>
       </Cabeza>
@@ -615,7 +647,7 @@ function Detalle({ persona, tareas, hoy, coach, refrescar, setAviso }) {
         return (
           <Semana key={s}>
             <TituloSemana>
-              <h3>Semana {s} de {semanasDe(persona).length}</h3>
+              <h3>Semana {s} de {semanasDe(persona).length} · {nombreSemana(s, semanasDe(persona).length)}</h3>
               {coach && sinSoltar ? (
                 <Chico type="button" onClick={() => soltarSemana(s)}>
                   soltar la semana ({sinSoltar})
