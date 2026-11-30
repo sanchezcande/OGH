@@ -223,6 +223,16 @@ const BLOQUES = [
     mas: [],
   },
   {
+    // 01/12/2026: un dev en los DMs de esta semana ("tengo readmes armados, pero el codigo es
+    // cerrado", "en todo lo que trabajo es privado"). Sale de lo ya publicado aca en
+    // "primer-trabajo", "cv" y "entrevista", y de DATOS "El programa" (evidencia real). Sin numeros
+    // de la red.
+    id: "codigo-cerrado",
+    q: "Todo el código en el que trabajo es cerrado, cómo muestro lo que hice",
+    r: "Contando lo que hiciste. Yo no abro un repo para auditarte, lo abro para ver cómo pensás, y eso también me lo podés contar: qué problema había, qué decidiste vos y qué se rompió en el camino. Practicalo una vez, en voz alta y en dos minutos. No hace falta que me muestres el código de la empresa. Aparte, armá algo que sí puedas mostrar: un proyecto propio que resuelva un problema y tenga usuarios, una contribución open source aceptada o un trabajo chico para alguien real. No tiene que ser grande. Tiene que estar terminado y lo tenés que poder defender veinte minutos en una entrevista.",
+    mas: [],
+  },
+  {
     id: "quien-soy",
     q: "Quién escribe esto",
     r: "Candelaria Sanchez, founder de OpenGateHub. Entrevisto y selecciono developers de Latinoamérica para empresas que contratan en remoto, y los perfiles los miro yo, de a uno, sin filtros automáticos. Lo que voy viendo en cada CV lo cuento en Instagram, @candelaria.sanchezg.",
