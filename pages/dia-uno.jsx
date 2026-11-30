@@ -344,6 +344,57 @@ const Fila = styled.form`
   > *:first-child { flex: 1; min-width: 150px; }
 `;
 
+const Planilla = styled.div`
+  margin-top: 26px;
+  border-top: 1px solid ${LINEA};
+  padding-top: 16px;
+`;
+
+const NuevaPost = styled.form`
+  display: grid;
+  grid-template-columns: 1fr 1fr 150px auto;
+  gap: 7px;
+  margin-top: 16px;
+  /* En el celular va una debajo de otra. Esto NO se puede hacer con un style en línea sobre
+     <Nueva>: el inline le gana al @media y los campos quedan de un caracter de ancho. */
+  @media (max-width: 700px) { grid-template-columns: 1fr; }
+`;
+
+const FilaPost = styled.div`
+  display: grid;
+  grid-template-columns: 1fr 108px 92px auto;
+  gap: 8px;
+  align-items: baseline;
+  padding: 9px 0;
+  border-bottom: 1px dotted ${LINEA};
+  &:last-of-type { border-bottom: 0; }
+  @media (max-width: 620px) {
+    grid-template-columns: 1fr auto auto;
+    row-gap: 5px;
+    /* La empresa se lleva el primer renglón entero y abajo van el estado, la fecha y el borrar. */
+    > *:first-child { grid-column: 1 / -1; }
+  }
+`;
+
+const Empresa = styled.div`
+  min-width: 0;
+  overflow-wrap: anywhere;
+  strong { font-weight: 600; }
+  span { color: ${SUAVE}; }
+  a { color: ${BURDEOS}; }
+`;
+
+const Estado = styled.select`
+  font: inherit;
+  font-size: 0.82rem;
+  color: inherit;
+  background: ${CREMA};
+  border: 1px solid ${LINEA};
+  border-radius: 99px;
+  padding: 3px 8px;
+  max-width: 100%;
+`;
+
 const Acuerdo = styled.div`
   margin-top: 22px;
   border-top: 1px solid ${LINEA};
@@ -513,7 +564,7 @@ function Login({ onEntro }) {
 // ——— Adentro ———
 
 function Adentro({ panel, refrescar, aviso, setAviso }) {
-  const { yo, gente, tareas, hoy, plantilla = [] } = panel;
+  const { yo, gente, tareas, hoy, plantilla = [], postulaciones = [] } = panel;
   const coach = yo.rol === "coach";
   const [elegido, setElegido] = React.useState(gente[0]?.id || null);
   // "Gente" son las tareas de cada uno; "El programa" es la plantilla, el esqueleto de ella.
@@ -533,6 +584,7 @@ function Adentro({ panel, refrescar, aviso, setAviso }) {
 
   const detalle = persona ? (
     <Detalle persona={persona} tareas={tareas.filter((t) => t.persona === persona.id)}
+             postulaciones={postulaciones.filter((q) => q.persona === persona.id)}
              hoy={hoy} coach={coach} refrescar={refrescar} setAviso={setAviso} />
   ) : (
     <Vacio><strong>Todavía no hay nadie cargado</strong>Cuando Cande sume a alguien, aparece acá.</Vacio>
@@ -601,7 +653,7 @@ function Adentro({ panel, refrescar, aviso, setAviso }) {
   );
 }
 
-function Detalle({ persona, tareas, hoy, coach, refrescar, setAviso }) {
+function Detalle({ persona, tareas, postulaciones, hoy, coach, refrescar, setAviso }) {
   const hechas = tareas.filter((t) => t.hecha).length;
   const pct = tareas.length ? Math.round((hechas * 100) / tareas.length) : 0;
   const [editando, setEditando] = React.useState(null);
@@ -685,6 +737,8 @@ function Detalle({ persona, tareas, hoy, coach, refrescar, setAviso }) {
       })}
 
       {coach ? <Agregar persona={persona} hacer={hacer} /> : null}
+
+      <ListaPostulaciones persona={persona} postulaciones={postulaciones} coach={coach} hacer={hacer} />
 
       <Acuerdo>
         <Rotulo>El acuerdo</Rotulo>
@@ -897,6 +951,99 @@ function EditarPaso({ paso, onListo, hacer }) {
         <BotonFino type="button" onClick={onListo}>Cancelar</BotonFino>
       </div>
     </form>
+  );
+}
+
+// ——— La planilla de postulaciones ———
+//
+// 30/11, Cande: "lo de la plantilla con postulaciones armémoslo en el panel". Antes era una planilla
+// aparte que él tenía que llevar al día y compartirle. Esta la carga él, que es su parte del trato,
+// y ella la ve sin pedírsela.
+//
+// La fecha de la primera postulación es cuándo empezó a aplicar, que es desde cuándo corren los 60
+// días de la garantía. Por eso se muestra arriba.
+const ESTADOS = ["Postulado", "Me contestaron", "Entrevista", "Oferta", "No"];
+
+function ListaPostulaciones({ persona, postulaciones, coach, hacer }) {
+  const empezo = postulaciones.map((q) => q.fecha).filter(Boolean).sort()[0];
+  const vivas = postulaciones.filter((q) => q.estado !== "No").length;
+
+  const cambiar = (q, campos) => hacer(() => pedir("/api/acompanamiento/postulacion", {
+    method: "PATCH", body: JSON.stringify({ id: q.id, ...campos }),
+  }));
+  const borrar = (q) => hacer(() => pedir("/api/acompanamiento/postulacion", {
+    method: "DELETE", body: JSON.stringify({ id: q.id }),
+  }));
+
+  return (
+    <Planilla>
+      <Rotulo>{coach ? "Sus postulaciones" : "Tus postulaciones"}</Rotulo>
+      {postulaciones.length ? (
+        <Bajada style={{ margin: "0 0 10px", fontSize: ".84rem" }}>
+          {postulaciones.length} en total, {vivas} sin cerrar. Empezaste a aplicar el {diaMes(empezo)}.
+        </Bajada>
+      ) : (
+        <Bajada style={{ margin: "0 0 10px", fontSize: ".84rem" }}>
+          {coach
+            ? "Todavía no cargó ninguna."
+            : "Anotá acá cada lugar al que te postulás, apenas lo mandás. Es lo que miramos las dos en la sesión."}
+        </Bajada>
+      )}
+
+      {postulaciones.map((q) => (
+        <FilaPost key={q.id}>
+          <Empresa>
+            <strong>{q.empresa}</strong>
+            {q.puesto ? <span> · {q.puesto}</span> : null}
+            {q.link ? <span> · <a href={q.link} target="_blank" rel="noopener noreferrer">el aviso</a></span> : null}
+            {q.nota ? <Notas style={{ margin: "2px 0 0" }}>{q.nota}</Notas> : null}
+          </Empresa>
+          <Estado value={q.estado} aria-label={"Estado de " + q.empresa}
+                  onChange={(e) => cambiar(q, { estado: e.target.value })}>
+            {ESTADOS.map((e) => <option key={e} value={e}>{e}</option>)}
+          </Estado>
+          <Vence>{diaMes(q.fecha)}</Vence>
+          <Chico type="button" onClick={() => borrar(q)} aria-label={"Borrar " + q.empresa}>×</Chico>
+        </FilaPost>
+      ))}
+
+      <AgregarPostulacion persona={persona} hacer={hacer} />
+    </Planilla>
+  );
+}
+
+function AgregarPostulacion({ persona, hacer }) {
+  const [empresa, setEmpresa] = React.useState("");
+  const [puesto, setPuesto] = React.useState("");
+  const [link, setLink] = React.useState("");
+  const [fecha, setFecha] = React.useState("");
+
+  function mandar(e) {
+    e.preventDefault();
+    if (!empresa.trim()) return;
+    hacer(() => pedir("/api/acompanamiento/postulacion", {
+      method: "POST",
+      body: JSON.stringify({ persona: persona.id, empresa, puesto, link, fecha }),
+    }));
+    setEmpresa("");
+    setPuesto("");
+    setLink("");
+    setFecha("");
+  }
+
+  return (
+    <NuevaPost onSubmit={mandar}>
+      <Campo value={empresa} onChange={(e) => setEmpresa(e.target.value)}
+             placeholder="Empresa" aria-label="Empresa" required />
+      <Campo value={puesto} onChange={(e) => setPuesto(e.target.value)}
+             placeholder="Puesto" aria-label="Puesto" />
+      <Campo type="date" value={fecha} onChange={(e) => setFecha(e.target.value)}
+             aria-label="Cuándo te postulaste" />
+      <Boton type="submit">Anotar</Boton>
+      <Campo value={link} onChange={(e) => setLink(e.target.value)}
+             placeholder="Link del aviso (opcional)" aria-label="Link del aviso"
+             style={{ gridColumn: "1 / -1" }} />
+    </NuevaPost>
   );
 }
 
