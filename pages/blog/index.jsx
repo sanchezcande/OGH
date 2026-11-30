@@ -62,7 +62,7 @@ const COPY = {
 
 // Orden en que se muestran (los datos no se tocan): primero lo que habla de contratación
 // y staff augmentation, después el resto tal como está cargado.
-const HIRING = ["first-developer", "staff-augmentation", "dev-agencies", "latam"];
+const HIRING = ["first-developer", "staff-augmentation", "dev-agencies", "latam", "technical-test"];
 // El ranking de empresas va en la lista común, pero nunca como destacado.
 const NEVER_FEATURED = ["top-staff-augmentation-companies"];
 

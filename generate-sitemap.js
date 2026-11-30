@@ -16,7 +16,7 @@ const bilingualPaths = [
 ];
 
 // Páginas que existen en un solo idioma.
-const singlePaths = ["/preguntas", "/devs", "/datos-developers-latam", "/como-conseguir-trabajo-de-developer"];
+const singlePaths = ["/preguntas", "/devs", "/en/hire-developers-latin-america", "/datos-developers-latam", "/como-conseguir-trabajo-de-developer"];
 
 const articleSlugs = (lang) => {
   try {
@@ -40,7 +40,7 @@ const generateSitemap = () => {
 
   const priority = (p) => {
     if (p === "/" || p === "/en") return "1.0";
-    if (p.includes("/services/")) return "0.9";
+    if (p.includes("/services/") || p.includes("/hire-developers")) return "0.9";
     return "0.7";
   };
 
