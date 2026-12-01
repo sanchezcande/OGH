@@ -233,6 +233,16 @@ const BLOQUES = [
     mas: [],
   },
   {
+    // 02/12/2026: un dev en los DMs de esta semana ("crees que sea porque hay pocos devs buscando
+    // trabajo o al contrario, son pocas las empresas contratando?"). Sale de situacion en red_devs,
+    // de DATOS "Que roles le piden las empresas" y de "aplicar". Es lo que le entra a ella: no
+    // mide el mercado ni explica la causa.
+    id: "pocos-devs-o-pocas-empresas",
+    q: "Hay pocos devs buscando trabajo o son pocas las empresas contratando",
+    r: `Lo que veo yo es mucha gente buscando y pocas búsquedas. Te hablo de lo que me entra a mí, no del mercado. De los ${nro(DATOS.n)} que se anotaron en la red, que no son todos los developers de la región, ${nro(BUSCAN.n)} dicen estar buscando activamente (el ${coma(BUSCAN.pct)}%), otros ${nro(ABIERTO.n)} están abiertos a ofertas y ${nro(EMPLEADO.n)} tienen trabajo y escuchan. Del otro lado, las búsquedas que me entran son pocas y se reparten casi parejo entre backend, frontend e IA. Por qué pasa no te lo puedo decir con estos datos. En tu búsqueda, no mandes cien CVs iguales: cambiá una sola cosa cada veinte.`,
+    mas: [],
+  },
+  {
     id: "quien-soy",
     q: "Quién escribe esto",
     r: "Candelaria Sanchez, founder de OpenGateHub. Entrevisto y selecciono developers de Latinoamérica para empresas que contratan en remoto, y los perfiles los miro yo, de a uno, sin filtros automáticos. Lo que voy viendo en cada CV lo cuento en Instagram, @candelaria.sanchezg.",
