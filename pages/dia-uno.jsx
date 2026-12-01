@@ -550,18 +550,54 @@ const Entrada = styled.div`
   margin: 6vh auto 0;
 `;
 
-const Modo = styled.button`
-  background: none;
-  border: 1px solid ${LINEA};
-  border-radius: 99px;
-  color: ${SUAVE};
-  font-family: ${MONO};
-  font-size: 0.68rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+// El interruptor de modo, como el del iPhone: la pastilla se pinta y la perilla se corre.
+const Modo = styled.label`
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   cursor: pointer;
-  padding: 4px 10px;
-  &:hover { color: ${TINTA}; border-color: ${BURDEOS}; }
+  user-select: none;
+
+  span {
+    font-family: ${MONO};
+    font-size: 0.66rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: ${SUAVE};
+  }
+`;
+
+const Pastilla = styled.button`
+  position: relative;
+  flex: none;
+  width: 48px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 99px;
+  background: ${LINEA};
+  cursor: pointer;
+  transition: background 0.2s ease;
+
+  i {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(0, 0, 0, 0.07);
+    transition: transform 0.2s ease;
+  }
+
+  &[aria-checked="true"] { background: ${BURDEOS}; }
+  &[aria-checked="true"] i { transform: translateX(20px); }
+  &:focus-visible { outline: 2px solid ${BURDEOS}; outline-offset: 3px; }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    i { transition: none; }
+  }
 `;
 
 const Salir = styled.button`
@@ -658,9 +694,14 @@ function BotonModo() {
   // Hasta que el efecto corra no sabemos en qué modo está, y un botón que dice lo contrario de lo
   // que se ve es peor que no tenerlo.
   if (!tema) return null;
+  const oscuro = tema === "oscuro";
   return (
-    <Modo type="button" onClick={cambiar}>
-      {tema === "claro" ? "modo oscuro" : "modo claro"}
+    <Modo>
+      <span>Modo oscuro</span>
+      <Pastilla type="button" role="switch" aria-checked={oscuro}
+                aria-label="Modo oscuro" onClick={cambiar}>
+        <i />
+      </Pastilla>
     </Modo>
   );
 }
