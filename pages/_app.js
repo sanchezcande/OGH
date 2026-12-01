@@ -101,7 +101,10 @@ export default function MyApp({ Component, pageProps }) {
   const isStandalone = router.pathname === "/labsmail";
   // El embudo de devs va sin navbar ni footer: es una landing de conversión,
   // no una sección del sitio (pero sí necesita el theme y los estilos globales).
-  const sinChrome = router.pathname.startsWith("/devs") || router.pathname.startsWith("/apply") || router.pathname === "/preguntas" || router.pathname === "/hola" || router.pathname === "/comprar";
+  // /dia-uno tampoco: es el panel privado del 1 a 1, se entra con clave y no es una página del
+  // sitio. Con la navbar arriba parecía una sección pública y el footer le ofrecía los servicios
+  // a alguien que ya compró.
+  const sinChrome = router.pathname.startsWith("/devs") || router.pathname.startsWith("/apply") || router.pathname === "/preguntas" || router.pathname === "/hola" || router.pathname === "/comprar" || router.pathname === "/dia-uno";
 
   if (isStandalone) {
     return (
