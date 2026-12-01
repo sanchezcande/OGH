@@ -335,11 +335,16 @@ const Semana = styled.div`
   h3 b { color: ${BURDEOS}; font-weight: 700; }
 `;
 
+// Grilla y no flex: con flex, la fecha y los botones le comían el ancho al texto y en el celular
+// cada tarea caía en seis renglones de tres palabras. Con columnas fijas el texto se lleva todo lo
+// que sobra y las fechas quedan alineadas una debajo de la otra. En el celular la fecha y los
+// botones bajan a su propio renglón.
 const Tarea = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 11px;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  column-gap: 11px;
+  row-gap: 3px;
+  align-items: start;
   padding: 9px 0;
   border-bottom: 1px dotted ${LINEA};
   &:last-child { border-bottom: 0; }
@@ -354,11 +359,29 @@ const Tarea = styled.div`
     accent-color: ${OK};
   }
   label {
-    flex: 1;
     min-width: 0;
     overflow-wrap: anywhere;
     cursor: pointer;
     ${(p) => (p.$lista ? `color:${SUAVE};text-decoration:line-through;` : "")}
+  }
+
+  @media (max-width: 620px) {
+    grid-template-columns: 20px minmax(0, 1fr);
+  }
+`;
+
+// La fecha, el cartel de borrador y los botones. En pantalla grande van a la derecha del texto; en
+// el celular, abajo, para que el texto se lea entero.
+const Acciones = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 9px;
+
+  @media (max-width: 620px) {
+    grid-column: 2 / -1;
+    justify-content: flex-start;
   }
 `;
 
@@ -396,10 +419,8 @@ const Chip = styled.span`
 `;
 
 const Notas = styled.div`
-  /* La tarea es un flex que envuelve: con base 100% el detalle se lleva su propio renglón entero,
-     debajo del título, en vez de pelearle el ancho (grid-column acá no hace nada). */
-  flex: 1 0 100%;
-  margin: 3px 0 1px 31px;
+  grid-column: 2 / -1;
+  margin: 3px 0 1px;
   color: ${SUAVE};
   font-size: 0.89rem;
   white-space: pre-wrap;
@@ -427,10 +448,11 @@ const Pestanas = styled.div`
   margin-bottom: 12px;
   button {
     flex: 1;
+    min-width: 0;
     background: none;
     border: 1px solid ${LINEA};
     border-radius: 7px;
-    padding: 8px;
+    padding: 8px 6px;
     font: inherit;
     font-size: 0.85rem;
     color: ${SUAVE};
@@ -444,6 +466,7 @@ const TituloSemana = styled.div`
   align-items: baseline;
   justify-content: space-between;
   gap: 10px;
+  flex-wrap: wrap;
 `;
 
 const Nueva = styled.form`
@@ -984,17 +1007,19 @@ function Detalle({ persona, tareas, postulaciones, hoy, coach, refrescar, setAvi
                          aria-label={"Hecha: " + t.texto}
                          onChange={(e) => marcar(t, e.target.checked)} />
                   <label htmlFor={"t-" + t.id}>{t.texto}</label>
-                  {coach && !t.entregada ? <Chip>borrador</Chip> : null}
-                  <Vence $ok={t.hecha && t.vence} $tarde={!t.hecha && t.vence && t.vence < hoy}>
-                    {t.vence ? (!t.hecha && t.vence < hoy ? "venció " : "") + diaMes(t.vence) : ""}
-                  </Vence>
-                  {coach ? (
-                    <>
-                      {!t.entregada ? <Chico type="button" onClick={() => soltar(t)}>soltar</Chico> : null}
-                      <Chico type="button" onClick={() => setEditando(t.id)}>editar</Chico>
-                      <Chico type="button" onClick={() => borrar(t)} aria-label={"Borrar: " + t.texto}>×</Chico>
-                    </>
-                  ) : null}
+                  <Acciones>
+                    {coach && !t.entregada ? <Chip>borrador</Chip> : null}
+                    <Vence $ok={t.hecha && t.vence} $tarde={!t.hecha && t.vence && t.vence < hoy}>
+                      {t.vence ? (!t.hecha && t.vence < hoy ? "venció " : "") + diaMes(t.vence) : ""}
+                    </Vence>
+                    {coach ? (
+                      <>
+                        {!t.entregada ? <Chico type="button" onClick={() => soltar(t)}>soltar</Chico> : null}
+                        <Chico type="button" onClick={() => setEditando(t.id)}>editar</Chico>
+                        <Chico type="button" onClick={() => borrar(t)} aria-label={"Borrar: " + t.texto}>×</Chico>
+                      </>
+                    ) : null}
+                  </Acciones>
                   {t.detalle ? <Notas>{t.detalle}</Notas> : null}
                 </Tarea>
               )
