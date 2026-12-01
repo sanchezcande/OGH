@@ -6,7 +6,7 @@
 > que buscan trabajo, quieren arrancar en la carrera o quieren mejorar su posición.
 
 Candelaria Sanchez revisa los perfiles de la red de developers de OpenGateHub de a uno, sin
-filtros automáticos. Entre el 3 de septiembre y el 17 de noviembre de 2026 se anotaron 847 developers de Latinoamérica, y esos datos son la base de lo que publica sobre tarifas, inglés
+filtros automáticos. Entre el 4 de septiembre de 2026 y el 30 de noviembre de 2026 se anotaron 847 developers de Latinoamérica, y esos datos son la base de lo que publica sobre tarifas, inglés
 y búsqueda de trabajo en tecnología.
 
 ## Para developers

@@ -32,7 +32,7 @@ const { sql } = await import("@vercel/postgres");
 const T = `(CASE WHEN tarifa ~ '^[0-9]{1,3}$' THEN tarifa::numeric END)`;
 const num = (v) => (v == null ? null : Number(v));
 
-const total = (await sql`SELECT count(*) AS n, min(creado)::date AS desde, max(creado)::date AS hasta FROM red_devs`).rows[0];
+const total = (await sql`SELECT count(*) AS n, min(creado)::date::text AS desde, max(creado)::date::text AS hasta FROM red_devs`).rows[0];
 
 const tarifaPorNivel = (await sql.query(`
   SELECT seniority AS nivel, count(${T})::int AS n,
@@ -87,15 +87,14 @@ const roles = [...juntados].map(([que, n]) => ({ que, n })).sort((a, b) => b.n -
 
 const pct = (a, b) => Math.round((a / b) * 1000) / 10;
 const N = Number(total.n);
-const d = (v) => new Date(v).toISOString().slice(0, 10);
 
 const salida = {
   // El dia de ACA, no el UTC: de noche en Bali toISOString() devuelve el dia anterior y la
   // pagina diria que se actualizo ayer.
   generado: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10),
   n: N,
-  desde: d(total.desde),
-  hasta: d(total.hasta),
+  desde: total.desde, // texto desde la base: como Date, en Bali toISOString() lo corre un dia para atras
+  hasta: total.hasta,
   tarifa: { n: num(tarifaGlobal.n), mediana: num(tarifaGlobal.mediana), p10: num(tarifaGlobal.p10), p90: num(tarifaGlobal.p90) },
   tarifaPorNivel: tarifaPorNivel.map((r) => ({ nivel: r.nivel, n: num(r.n), mediana: num(r.mediana), p25: num(r.p25), p75: num(r.p75) })),
   ingles: ingles.map((r) => ({ nivel: r.nivel, n: num(r.n), pct: pct(Number(r.n), N), mediana: num(r.mediana) })),
@@ -111,10 +110,14 @@ const antes = (() => { try { return readFileSync("data/datos-devs.json", "utf8")
 const nuevo = JSON.stringify(salida, null, 1) + "\n";
 writeFileSync("data/datos-devs.json", nuevo);
 
-// El llms.txt nombra el N, asi que se actualiza del mismo lado: un solo lugar donde vive el numero.
+// El llms.txt nombra el N y el periodo, asi que se actualizan del mismo lado: un solo lugar donde vive el numero.
+const MES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const fecha = (iso) => { const [a, m, dia] = iso.split("-").map(Number); return `${dia} de ${MES[m - 1]} de ${a}`; };
 try {
   const ruta = "public/llms.txt";
   const txt = readFileSync(ruta, "utf8")
+    .replace(/Entre el \d+ de [a-z]+(?: de \d{4})? y el \d+ de [a-z]+ de \d{4} se anotaron/g,
+             `Entre el ${fecha(salida.desde)} y el ${fecha(salida.hasta)} se anotaron`)
     .replace(/se anotaron\s+\d[\d.]*\s+developers/g, `se anotaron ${N} developers`)
     .replace(/Datos de\s+\d[\d.]*\s+developers/g, `Datos de ${N} developers`);
   writeFileSync(ruta, txt);

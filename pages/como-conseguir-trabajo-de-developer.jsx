@@ -291,8 +291,8 @@ export default function ComoConseguirTrabajo() {
         <Lead>
           Esto no es una lista de consejos sacada de internet. Es lo que miro yo cuando me llega tu
           CV y lo que pasa del otro lado del escritorio, con los números de los{" "}
-          <Link href={RUTA_DATOS}>{nro(DATOS.n)} developers de LatAm</Link> que se anotaron en nuestra red entre
-          septiembre y noviembre de 2026.
+          <Link href={RUTA_DATOS}>{nro(DATOS.n)} developers de LatAm</Link> que se anotaron en nuestra red entre{" "}
+          {MES[Number(DATOS.desde.slice(5, 7)) - 1]} y {fecha(DATOS.hasta).replace(/^\d+ de /, "")}.
         </Lead>
         <Firma>
           Lo escribe <b>Candelaria Sanchez</b>, founder de OpenGateHub. Entrevista y selecciona
