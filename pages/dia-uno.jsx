@@ -801,8 +801,10 @@ function Adentro({ panel, refrescar, aviso, setAviso }) {
           <Bajada style={{ margin: "4px 0 0" }}>
             {coach
               ? "Las tareas de cada persona, semana por semana. Lo que marque cualquiera de los dos lo ve el otro."
-              : `Hola, ${yo.nombre.split(" ")[0]}. Cada cosa que tildás acá te acerca a tu día uno. Lo veo yo del otro lado.`}
+              : `Hola, ${yo.nombre.split(" ")[0]}. Cada cosa que tildás acá te acerca a tu día uno.`}
           </Bajada>
+          {/* "Lo veo yo del otro lado" SALIÓ el 01/12, y no vuelve: "esta frase pedorra que no dice
+              nada". Ya lo sabe quien está adentro. */}
           {/* Lo único que les dice que hay alguien más adentro, sin mostrarles nada del otro. El
               título no da pertenencia; esto sí. */}
           {coach ? null : <Bajada style={{ margin: "6px 0 0", fontSize: ".84rem" }}>Sos uno de los 5 lugares de este mes.</Bajada>}
