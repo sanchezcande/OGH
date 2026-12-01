@@ -43,21 +43,65 @@ import { useTrampa } from "../lib/trampaForm";
 // Lo motivador no son frases pegadas encima: es que el avance se vea. El porcentaje es lo más
 // grande de la pantalla, la barra está segmentada para que cada tilde mueva un bloque entero, el
 // tilde se pone verde, y arriba del nombre dice en qué día del camino va.
-const TINTA = "#edeae5";
-const BURDEOS = "#cc5a50";
-const BURDEOS_CLARO = "rgba(204, 90, 80, 0.15)";
-const FONDO = "#0f0f11";
-const PANEL = "#17171a";
-const HUECO = "#1e1e22";
-const LINEA = "#2c2c33";
-const SUAVE = "#8d8a86";
-const OK = "#4fb286";
-const TARDE = "#e0a33f";
+//
+// 01/12, los dos modos. Ella: "que tenga modo claro tambien". Los colores ya no son constantes de
+// JavaScript sino variables de CSS, así el mismo componente sirve para los dos modos y el cambio es
+// instantáneo, sin volver a dibujar nada. El burdeos NO es el mismo en los dos: sobre negro el
+// #6b2737 de la web no se ve, y sobre crema el #cc5a50 de los carruseles queda lavado.
+//
+// Arranca en el modo que tenga puesto la compu o el celular. Si tocan el botón, esa elección le
+// gana al sistema y queda guardada en ese navegador.
+const TINTA = "var(--tinta)";
+const BURDEOS = "var(--burdeos)";
+const BURDEOS_CLARO = "var(--burdeos-claro)";
+const SOBRE_BURDEOS = "var(--sobre-burdeos)";
+const FONDO = "var(--fondo)";
+const PANEL = "var(--panel)";
+const HUECO = "var(--hueco)";
+const LINEA = "var(--linea)";
+const SUAVE = "var(--suave)";
+const OK = "var(--ok)";
+const TARDE = "var(--tarde)";
 const MONO = '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
 
+const OSCURO = `
+  --tinta: #edeae5;
+  --burdeos: #cc5a50;
+  --burdeos-claro: rgba(204, 90, 80, 0.15);
+  --sobre-burdeos: #15120f;
+  --fondo: #0f0f11;
+  --panel: #17171a;
+  --hueco: #1e1e22;
+  --linea: #2c2c33;
+  --suave: #8d8a86;
+  --ok: #4fb286;
+  --tarde: #e0a33f;
+  color-scheme: dark;
+`;
+
+const CLARO = `
+  --tinta: #17150f;
+  --burdeos: #8a2f3d;
+  --burdeos-claro: rgba(138, 47, 61, 0.1);
+  --sobre-burdeos: #ffffff;
+  --fondo: #f6f4f2;
+  --panel: #ffffff;
+  --hueco: #f6f4f2;
+  --linea: #e3ded9;
+  --suave: #6d655c;
+  --ok: #2f6b4f;
+  --tarde: #9c3b22;
+  color-scheme: light;
+`;
+
 const Fondo = createGlobalStyle`
-  body { background: ${FONDO}; margin: 0; color-scheme: dark; }
-  ::selection { background: ${BURDEOS}; color: #141212; }
+  :root { ${OSCURO} }
+  /* Sin elección propia manda el sistema; con elección propia, ella le gana. */
+  @media (prefers-color-scheme: light) { :root:not([data-tema="oscuro"]) { ${CLARO} } }
+  :root[data-tema="claro"] { ${CLARO} }
+  :root[data-tema="oscuro"] { ${OSCURO} }
+  body { background: var(--fondo); margin: 0; }
+  ::selection { background: var(--burdeos); color: var(--sobre-burdeos); }
 `;
 
 const Envoltorio = styled.div`
@@ -148,8 +192,8 @@ const Gente = styled.ul`
     align-items: flex-start;
   }
   button:hover { background: ${BURDEOS_CLARO}; }
-  button[aria-current="true"] { background: ${BURDEOS}; color: #15120f; font-weight: 500; }
-  button[aria-current="true"] span { color: #15120f; opacity: 0.75; }
+  button[aria-current="true"] { background: ${BURDEOS}; color: ${SOBRE_BURDEOS}; font-weight: 500; }
+  button[aria-current="true"] span { color: ${SOBRE_BURDEOS}; opacity: 0.75; }
 `;
 
 const Cuenta = styled.span`
@@ -186,7 +230,7 @@ const Elegir = styled.select`
 
 const Boton = styled.button`
   background: ${BURDEOS};
-  color: #15120f;
+  color: ${SOBRE_BURDEOS};
   border: 0;
   border-radius: 7px;
   padding: 11px 15px;
@@ -392,7 +436,7 @@ const Pestanas = styled.div`
     color: ${SUAVE};
     cursor: pointer;
   }
-  button[aria-pressed="true"] { background: ${BURDEOS}; border-color: ${BURDEOS}; color: #15120f; }
+  button[aria-pressed="true"] { background: ${BURDEOS}; border-color: ${BURDEOS}; color: ${SOBRE_BURDEOS}; }
 `;
 
 const TituloSemana = styled.div`
@@ -506,6 +550,20 @@ const Entrada = styled.div`
   margin: 6vh auto 0;
 `;
 
+const Modo = styled.button`
+  background: none;
+  border: 1px solid ${LINEA};
+  border-radius: 99px;
+  color: ${SUAVE};
+  font-family: ${MONO};
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  padding: 4px 10px;
+  &:hover { color: ${TINTA}; border-color: ${BURDEOS}; }
+`;
+
 const Salir = styled.button`
   background: none;
   border: 0;
@@ -564,6 +622,47 @@ async function pedir(url, opciones) {
   try { cuerpo = await r.json(); } catch (e) { /* una 500 de Vercel no viene en JSON */ }
   if (!r.ok) throw new Error(cuerpo.error || "No pude guardar el cambio.");
   return cuerpo;
+}
+
+// El modo claro y el oscuro. Sin elección guardada arranca con el del sistema; el botón la guarda
+// en ese navegador, que es donde ellos entran una sola vez.
+const GUARDADO = "diauno-tema";
+
+function BotonModo() {
+  const [tema, setTema] = React.useState(null);
+
+  React.useEffect(() => {
+    let elegido = null;
+    try { elegido = localStorage.getItem(GUARDADO); } catch (e) { /* navegación privada */ }
+    if (elegido === "claro" || elegido === "oscuro") {
+      document.documentElement.dataset.tema = elegido;
+      setTema(elegido);
+      return undefined;
+    }
+    // Sin elección propia seguimos al sistema, también si lo cambian con la página abierta: si no,
+    // el botón termina ofreciendo el modo que ya está puesto.
+    const consulta = window.matchMedia("(prefers-color-scheme: light)");
+    const mirar = () => setTema(consulta.matches ? "claro" : "oscuro");
+    mirar();
+    consulta.addEventListener("change", mirar);
+    return () => consulta.removeEventListener("change", mirar);
+  }, []);
+
+  function cambiar() {
+    const nuevo = tema === "claro" ? "oscuro" : "claro";
+    document.documentElement.dataset.tema = nuevo;
+    try { localStorage.setItem(GUARDADO, nuevo); } catch (e) { /* navegación privada */ }
+    setTema(nuevo);
+  }
+
+  // Hasta que el efecto corra no sabemos en qué modo está, y un botón que dice lo contrario de lo
+  // que se ve es peor que no tenerlo.
+  if (!tema) return null;
+  return (
+    <Modo type="button" onClick={cambiar}>
+      {tema === "claro" ? "modo oscuro" : "modo claro"}
+    </Modo>
+  );
 }
 
 // ——— La página ———
@@ -641,6 +740,9 @@ function Login({ onEntro }) {
 
   return (
     <Entrada>
+      <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 10 }}>
+        <BotonModo />
+      </div>
       <Titulo>Día uno</Titulo>
       <Bajada>Entrá con tu mail y la clave que te pasó Cande. Queda guardado en este navegador: entrás una vez y listo.</Bajada>
       <Panel as="form" onSubmit={entrar}>
@@ -705,7 +807,10 @@ function Adentro({ panel, refrescar, aviso, setAviso }) {
               título no da pertenencia; esto sí. */}
           {coach ? null : <Bajada style={{ margin: "6px 0 0", fontSize: ".84rem" }}>Sos uno de los 5 lugares de este mes.</Bajada>}
         </div>
-        <Salir type="button" onClick={salir}>Salir</Salir>
+        <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+          <BotonModo />
+          <Salir type="button" onClick={salir}>Salir</Salir>
+        </div>
       </Cabeza>
       <div style={{ height: 22 }} />
       {aviso ? <Aviso role="alert">{aviso}</Aviso> : null}
