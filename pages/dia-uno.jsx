@@ -34,37 +34,61 @@ import { useTrampa } from "../lib/trampaForm";
 // Lo que ve cada uno NO lo decide esta página: /api/acompanamiento/datos solo manda las tareas de
 // quien tiene permiso de verlas (lib/acompanamiento.js). Acá no hay nada que esconder.
 
-const NEGRO = "#17150f";
-const BURDEOS = "#6b2737";
-const BURDEOS_CLARO = "#f3e4e7";
-const CREMA = "#f6f4f2";
-const LINEA = "#e3ded9";
-const SUAVE = "#6d655c";
-const OK = "#2f6b4f";
-const TARDE = "#9c3b22";
+// 01/12/2026, el look. Ella: "lo haría más techie no? a la estética, y motivador". Antes era crema
+// y serif, igual que el sitio. Ahora es una consola: fondo casi negro, mono para todo lo que es
+// estructura y número (semanas, fechas, porcentaje) e Inter solo para el texto de la tarea, que es
+// lo único que se lee de corrido. El burdeos de la marca sobre negro es el #cc5a50 de los
+// carruseles, no el #6b2737, que sobre oscuro no se ve.
+//
+// Lo motivador no son frases pegadas encima: es que el avance se vea. El porcentaje es lo más
+// grande de la pantalla, la barra está segmentada para que cada tilde mueva un bloque entero, el
+// tilde se pone verde, y arriba del nombre dice en qué día del camino va.
+const TINTA = "#edeae5";
+const BURDEOS = "#cc5a50";
+const BURDEOS_CLARO = "rgba(204, 90, 80, 0.15)";
+const FONDO = "#0f0f11";
+const PANEL = "#17171a";
+const HUECO = "#1e1e22";
+const LINEA = "#2c2c33";
+const SUAVE = "#8d8a86";
+const OK = "#4fb286";
+const TARDE = "#e0a33f";
+const MONO = '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
 
 const Fondo = createGlobalStyle`
-  body { background: ${CREMA}; margin: 0; }
+  body { background: ${FONDO}; margin: 0; color-scheme: dark; }
+  ::selection { background: ${BURDEOS}; color: #141212; }
 `;
 
 const Envoltorio = styled.div`
   max-width: 1080px;
   margin: 0 auto;
   padding: 28px 16px 72px;
-  color: ${NEGRO};
+  color: ${TINTA};
   font-family: Inter, system-ui, -apple-system, sans-serif;
   font-size: 15px;
+  ::placeholder { color: ${SUAVE}; opacity: 1; }
   line-height: 1.55;
   -webkit-text-size-adjust: 100%;
 `;
 
 const Titulo = styled.h1`
-  font-family: Newsreader, Georgia, serif;
-  font-weight: 400;
-  font-size: 2.1rem;
+  font-family: ${MONO};
+  font-weight: 700;
+  font-size: 1.9rem;
+  letter-spacing: -0.02em;
   margin: 0;
   line-height: 1.12;
-  @media (max-width: 560px) { font-size: 1.7rem; }
+
+  /* El cursor que parpadea: es lo único que se mueve en toda la pantalla. */
+  &::after {
+    content: "_";
+    color: ${BURDEOS};
+    animation: late 1.1s steps(2, start) infinite;
+  }
+  @keyframes late { to { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { &::after { animation: none; } }
+  @media (max-width: 560px) { font-size: 1.55rem; }
 `;
 
 const Bajada = styled.p`
@@ -82,7 +106,7 @@ const Grilla = styled.div`
 `;
 
 const Panel = styled.section`
-  background: #fff;
+  background: ${PANEL};
   border: 1px solid ${LINEA};
   border-radius: 10px;
   padding: 16px;
@@ -90,8 +114,9 @@ const Panel = styled.section`
 `;
 
 const Rotulo = styled.p`
-  font-size: 0.7rem;
-  letter-spacing: 0.09em;
+  font-family: ${MONO};
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: ${SUAVE};
   margin: 0 0 10px;
@@ -116,18 +141,20 @@ const Gente = styled.ul`
     font: inherit;
     color: inherit;
     cursor: pointer;
+    /* En columna y no en fila: el nombre largo envolvía y la cuenta quedaba colgada en el medio. */
     display: flex;
-    justify-content: space-between;
-    gap: 8px;
-    align-items: baseline;
+    flex-direction: column;
+    gap: 2px;
+    align-items: flex-start;
   }
   button:hover { background: ${BURDEOS_CLARO}; }
-  button[aria-current="true"] { background: ${BURDEOS}; color: #fff; }
-  button[aria-current="true"] span { color: #fff; opacity: 0.85; }
+  button[aria-current="true"] { background: ${BURDEOS}; color: #15120f; font-weight: 500; }
+  button[aria-current="true"] span { color: #15120f; opacity: 0.75; }
 `;
 
 const Cuenta = styled.span`
-  font-size: 0.78rem;
+  font-family: ${MONO};
+  font-size: 0.76rem;
   color: ${SUAVE};
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -136,7 +163,7 @@ const Cuenta = styled.span`
 const Campo = styled.input`
   font: inherit;
   color: inherit;
-  background: ${CREMA};
+  background: ${HUECO};
   border: 1px solid ${LINEA};
   border-radius: 7px;
   padding: 10px 11px;
@@ -149,7 +176,7 @@ const Campo = styled.input`
 const Elegir = styled.select`
   font: inherit;
   color: inherit;
-  background: ${CREMA};
+  background: ${HUECO};
   border: 1px solid ${LINEA};
   border-radius: 7px;
   padding: 10px 11px;
@@ -159,16 +186,16 @@ const Elegir = styled.select`
 
 const Boton = styled.button`
   background: ${BURDEOS};
-  color: #fff;
+  color: #15120f;
   border: 0;
   border-radius: 7px;
   padding: 11px 15px;
   font: inherit;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
   &:disabled { opacity: 0.55; cursor: default; }
-  &:focus-visible { outline: 2px solid ${NEGRO}; outline-offset: 2px; }
+  &:focus-visible { outline: 2px solid ${TINTA}; outline-offset: 2px; }
 `;
 
 const BotonFino = styled(Boton)`
@@ -176,6 +203,7 @@ const BotonFino = styled(Boton)`
   color: ${BURDEOS};
   border: 1px solid ${LINEA};
   font-weight: 400;
+  &:hover { border-color: ${BURDEOS}; }
 `;
 
 const Cabeza = styled.div`
@@ -187,21 +215,62 @@ const Cabeza = styled.div`
   margin-bottom: 4px;
 
   h2 {
-    font-family: Newsreader, Georgia, serif;
-    font-weight: 400;
-    font-size: 1.55rem;
+    font-family: ${MONO};
+    font-weight: 500;
+    font-size: 1.35rem;
+    letter-spacing: -0.01em;
     margin: 0;
   }
 `;
 
+// La barra va segmentada a propósito: en una barra lisa un tilde mueve dos píxeles y no se siente
+// nada. En bloques, cada tilde prende uno entero.
 const Barra = styled.div`
-  height: 6px;
-  background: ${LINEA};
-  border-radius: 99px;
+  height: 12px;
+  background: ${HUECO};
+  border: 1px solid ${LINEA};
+  border-radius: 4px;
   overflow: hidden;
-  margin: 12px 0 20px;
-  i { display: block; height: 100%; background: ${BURDEOS}; transition: width 0.3s; }
+  margin: 10px 0 10px;
+  i {
+    display: block;
+    height: 100%;
+    background: repeating-linear-gradient(
+      90deg, ${BURDEOS} 0 9px, transparent 9px 13px
+    );
+    transition: width 0.35s ease;
+  }
   @media (prefers-reduced-motion: reduce) { i { transition: none; } }
+`;
+
+// El porcentaje es lo más grande de la pantalla. Es el número que miran para saber cómo van.
+const Numero = styled.div`
+  font-family: ${MONO};
+  font-weight: 700;
+  font-size: 2.6rem;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: ${BURDEOS};
+  font-variant-numeric: tabular-nums;
+  i { font-style: normal; font-size: 1.1rem; color: ${SUAVE}; margin-left: 2px; }
+  @media (max-width: 560px) { font-size: 2.1rem; }
+`;
+
+const Meta = styled.p`
+  font-family: ${MONO};
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: ${SUAVE};
+  margin: 5px 0 0;
+`;
+
+// Una línea sola, que cambia con el avance. No es una arenga: dice dónde está parado.
+const Empuje = styled.p`
+  margin: 0 0 20px;
+  font-size: 0.9rem;
+  color: ${SUAVE};
+  b { color: ${TINTA}; font-family: ${MONO}; font-weight: 500; }
 `;
 
 const Semana = styled.div`
@@ -211,13 +280,15 @@ const Semana = styled.div`
   &:first-of-type { border-top: 0; margin-top: 0; padding-top: 0; }
 
   h3 {
-    font-size: 0.76rem;
-    letter-spacing: 0.09em;
+    font-family: ${MONO};
+    font-size: 0.72rem;
+    letter-spacing: 0.11em;
     text-transform: uppercase;
-    color: ${BURDEOS};
+    color: ${SUAVE};
     margin: 0 0 9px;
-    font-weight: 600;
+    font-weight: 500;
   }
+  h3 b { color: ${BURDEOS}; font-weight: 700; }
 `;
 
 const Tarea = styled.div`
@@ -235,7 +306,8 @@ const Tarea = styled.div`
     height: 20px;
     flex: none;
     margin: 2px 0 0;
-    accent-color: ${BURDEOS};
+    /* Verde al tildar: el burdeos es el color de lo que falta, no el del premio. */
+    accent-color: ${OK};
   }
   label {
     flex: 1;
@@ -247,7 +319,8 @@ const Tarea = styled.div`
 `;
 
 const Vence = styled.span`
-  font-size: 0.76rem;
+  font-family: ${MONO};
+  font-size: 0.73rem;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   color: ${(p) => (p.$tarde ? TARDE : p.$ok ? OK : SUAVE)};
@@ -266,8 +339,9 @@ const Chico = styled.button`
 `;
 
 const Chip = styled.span`
-  font-size: 0.65rem;
-  letter-spacing: 0.07em;
+  font-family: ${MONO};
+  font-size: 0.63rem;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
   font-weight: 600;
   color: ${BURDEOS};
@@ -292,7 +366,7 @@ const Notas = styled.div`
 const Area = styled.textarea`
   font: inherit;
   color: inherit;
-  background: ${CREMA};
+  background: ${HUECO};
   border: 1px solid ${LINEA};
   border-radius: 7px;
   padding: 10px 11px;
@@ -318,7 +392,7 @@ const Pestanas = styled.div`
     color: ${SUAVE};
     cursor: pointer;
   }
-  button[aria-pressed="true"] { background: ${BURDEOS}; border-color: ${BURDEOS}; color: #fff; }
+  button[aria-pressed="true"] { background: ${BURDEOS}; border-color: ${BURDEOS}; color: #15120f; }
 `;
 
 const TituloSemana = styled.div`
@@ -388,7 +462,7 @@ const Estado = styled.select`
   font: inherit;
   font-size: 0.82rem;
   color: inherit;
-  background: ${CREMA};
+  background: ${HUECO};
   border: 1px solid ${LINEA};
   border-radius: 99px;
   padding: 3px 8px;
@@ -415,11 +489,13 @@ const Vacio = styled.div`
   color: ${SUAVE};
   padding: 26px 4px;
   text-align: center;
+  font-family: ${MONO};
+  font-size: 0.85rem;
   strong {
     display: block;
-    font-family: Newsreader, Georgia, serif;
-    font-size: 1.25rem;
-    color: ${NEGRO};
+    font-family: ${MONO};
+    font-size: 1.1rem;
+    color: ${TINTA};
     font-weight: 400;
     margin-bottom: 5px;
   }
@@ -458,6 +534,26 @@ export function nombreSemana(s, total) {
   return ESCALERA[(s - 1) % ESCALERA.length];
 }
 const semanasDe = (p) => Array.from({ length: Number(p?.semanas) || 4 }, (_, i) => i + 1);
+
+// En qué día del camino va, contando desde el día que arrancó. Es el dato que más empuja y el que
+// no tenían en ningún lado: "día 16" pesa distinto que "noviembre".
+export function diaDelCamino(inicio, hoy) {
+  if (!inicio || !hoy) return 0;
+  const a = Date.parse(inicio + "T00:00:00Z");
+  const b = Date.parse(hoy + "T00:00:00Z");
+  if (Number.isNaN(a) || Number.isNaN(b)) return 0;
+  return Math.max(1, Math.round((b - a) / 86400000) + 1);
+}
+
+// La línea de abajo de la barra. Dice dónde está parado, no "vos podés".
+export function fraseDeAvance(hechas, total, pct) {
+  if (!total) return "Todavía no hay tareas cargadas.";
+  if (hechas === 0) return "Sin tildar todavía. La primera la marcás vos.";
+  if (pct >= 100) return "Todo tildado. Lo que sigue son postulaciones.";
+  if (pct >= 67) return "Falta poco para el final de la lista.";
+  if (pct >= 34) return "Pasaste la mitad.";
+  return "Ya arrancaste.";
+}
 
 async function pedir(url, opciones) {
   const r = await fetch(url, {
@@ -498,6 +594,11 @@ export default function Acompanamiento() {
         {/* Esto es de ellos y de ella, no del sitio: no tiene que aparecer en Google. */}
         <meta name="robots" content="noindex,nofollow" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        {/* La mono va solo acá: el resto del sitio no la usa y no vale cargarla en todas las páginas. */}
+        <link
+          href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap"
+          rel="stylesheet"
+        />
       </Head>
       <Fondo />
       <Envoltorio>
@@ -656,6 +757,11 @@ function Adentro({ panel, refrescar, aviso, setAviso }) {
 function Detalle({ persona, tareas, postulaciones, hoy, coach, refrescar, setAviso }) {
   const hechas = tareas.filter((t) => t.hecha).length;
   const pct = tareas.length ? Math.round((hechas * 100) / tareas.length) : 0;
+  const dia = diaDelCamino(persona.inicio, hoy);
+  const semanaDeHoy = Math.min(
+    semanasDe(persona).length,
+    dia ? Math.ceil(dia / 7) : 1
+  );
   const [editando, setEditando] = React.useState(null);
 
   async function hacer(fn) {
@@ -688,10 +794,20 @@ function Detalle({ persona, tareas, postulaciones, hoy, coach, refrescar, setAvi
   return (
     <>
       <Cabeza>
-        <h2>{persona.nombre}</h2>
-        <Cuenta>{hechas} de {tareas.length} tareas · {pct}%</Cuenta>
+        <div style={{ minWidth: 0 }}>
+          <h2>{persona.nombre}</h2>
+          <Meta>
+            {dia ? "día " + dia + " · " : ""}
+            {semanaDeHoy} de {semanasDe(persona).length} semanas
+          </Meta>
+        </div>
+        <Numero>{pct}<i>%</i></Numero>
       </Cabeza>
       <Barra><i style={{ width: pct + "%" }} /></Barra>
+      <Empuje>
+        {fraseDeAvance(hechas, tareas.length, pct)}{" "}
+        <b>{hechas}/{tareas.length}</b>
+      </Empuje>
 
       {semanasDe(persona).map((s) => {
         const dela = tareas.filter((t) => Number(t.semana) === s);
@@ -699,7 +815,10 @@ function Detalle({ persona, tareas, postulaciones, hoy, coach, refrescar, setAvi
         return (
           <Semana key={s}>
             <TituloSemana>
-              <h3>Semana {s} de {semanasDe(persona).length} · {nombreSemana(s, semanasDe(persona).length)}</h3>
+              <h3>
+                <b>{String(s).padStart(2, "0")}</b>/{String(semanasDe(persona).length).padStart(2, "0")}
+                {" · "}{nombreSemana(s, semanasDe(persona).length)}
+              </h3>
               {coach && sinSoltar ? (
                 <Chico type="button" onClick={() => soltarSemana(s)}>
                   soltar la semana ({sinSoltar})
