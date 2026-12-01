@@ -1,10 +1,10 @@
 {
- "generado": "2026-11-19",
- "n": 745,
+ "generado": "2026-12-01",
+ "n": 847,
  "desde": "2026-09-03",
- "hasta": "2026-11-17",
+ "hasta": "2026-11-29",
  "tarifa": {
-  "n": 680,
+  "n": 774,
   "mediana": 25,
   "p10": 10,
   "p90": 40
@@ -12,24 +12,24 @@
  "tarifaPorNivel": [
   {
    "nivel": "Junior",
-   "n": 236,
+   "n": 269,
    "mediana": 18,
    "p25": 10,
    "p75": 25
   },
   {
    "nivel": "Semi-senior",
-   "n": 204,
-   "mediana": 24,
+   "n": 233,
+   "mediana": 25,
    "p25": 15,
    "p75": 30
   },
   {
    "nivel": "Senior",
-   "n": 185,
+   "n": 211,
    "mediana": 25,
-   "p25": 23,
-   "p75": 32
+   "p25": 22,
+   "p75": 30
   },
   {
    "nivel": "Architect",
@@ -40,56 +40,56 @@
   },
   {
    "nivel": "Lead",
-   "n": 35,
+   "n": 41,
    "mediana": 35,
-   "p25": 28,
+   "p25": 25,
    "p75": 50
   }
  ],
  "ingles": [
   {
    "nivel": "Básico",
-   "n": 265,
-   "pct": 35.6,
+   "n": 297,
+   "pct": 35.1,
    "mediana": 20
   },
   {
    "nivel": "Conversacional",
-   "n": 304,
-   "pct": 40.8,
+   "n": 342,
+   "pct": 40.4,
    "mediana": 25
   },
   {
    "nivel": "Fluido",
-   "n": 176,
-   "pct": 23.6,
+   "n": 208,
+   "pct": 24.6,
    "mediana": 25
   }
  ],
  "fluidoPorNivel": [
   {
    "nivel": "Junior",
-   "fluido": 35,
-   "total": 253,
-   "pct": 13.8
+   "fluido": 43,
+   "total": 289,
+   "pct": 14.9
   },
   {
    "nivel": "Semi-senior",
-   "fluido": 37,
-   "total": 223,
-   "pct": 16.6
+   "fluido": 46,
+   "total": 254,
+   "pct": 18.1
   },
   {
    "nivel": "Senior",
-   "fluido": 78,
-   "total": 211,
-   "pct": 37
+   "fluido": 90,
+   "total": 240,
+   "pct": 37.5
   },
   {
    "nivel": "Lead",
-   "fluido": 19,
-   "total": 36,
-   "pct": 52.8
+   "fluido": 22,
+   "total": 42,
+   "pct": 52.4
   },
   {
    "nivel": "Architect",
@@ -101,41 +101,41 @@
  "situacion": [
   {
    "que": "Buscando activamente",
-   "n": 376,
-   "pct": 50.5
+   "n": 446,
+   "pct": 52.7
   },
   {
    "que": "Abierto a ofertas",
-   "n": 153,
+   "n": 174,
    "pct": 20.5
   },
   {
    "que": "Empleado pero escucho",
-   "n": 139,
-   "pct": 18.7
+   "n": 144,
+   "pct": 17
   },
   {
    "que": "Freelance con capacidad",
-   "n": 77,
-   "pct": 10.3
+   "n": 83,
+   "pct": 9.8
   }
  ],
  "seniority": [
   {
    "que": "Junior",
-   "n": 253
+   "n": 289
   },
   {
    "que": "Semi-senior",
-   "n": 223
+   "n": 254
   },
   {
    "que": "Senior",
-   "n": 211
+   "n": 240
   },
   {
    "que": "Lead",
-   "n": 36
+   "n": 42
   },
   {
    "que": "Architect",
@@ -145,83 +145,83 @@
  "experiencia": [
   {
    "que": "2 a 4",
-   "n": 240
+   "n": 269
   },
   {
    "que": "Menos de 2",
-   "n": 210
-  },
-  {
-   "que": "Más de 8",
-   "n": 150
+   "n": 240
   },
   {
    "que": "5 a 8",
-   "n": 145
+   "n": 172
+  },
+  {
+   "que": "Más de 8",
+   "n": 166
   }
  ],
  "dedicacion": [
   {
    "que": "Full-time",
-   "n": 537,
-   "pct": 72.1
+   "n": 622,
+   "pct": 73.4
   },
   {
    "que": "Depende del proyecto",
-   "n": 122,
-   "pct": 16.4
+   "n": 133,
+   "pct": 15.7
   },
   {
    "que": "Medio tiempo",
-   "n": 68,
-   "pct": 9.1
+   "n": 73,
+   "pct": 8.6
   },
   {
    "que": "Algunas horas",
-   "n": 18,
-   "pct": 2.4
+   "n": 19,
+   "pct": 2.2
   }
  ],
  "roles": [
   {
    "que": "Full-stack",
-   "n": 218
+   "n": 250
   },
   {
    "que": "Backend",
-   "n": 192
+   "n": 229
   },
   {
    "que": "Frontend",
-   "n": 133
+   "n": 144
   },
   {
    "que": "Data / AI",
-   "n": 53
+   "n": 60
   },
   {
    "que": "Otro",
-   "n": 41
+   "n": 44
   },
   {
    "que": "Product Owner / PM",
-   "n": 27
-  },
-  {
-   "que": "Product Designer",
-   "n": 21
-  },
-  {
-   "que": "Mobile",
-   "n": 19
+   "n": 29
   },
   {
    "que": "QA",
-   "n": 18
+   "n": 22
+  },
+  {
+   "que": "Product Designer",
+   "n": 22
+  },
+  {
+   "que": "Mobile",
+   "n": 21
   },
   {
    "que": "DevOps",
-   "n": 17
+   "n": 20
   },
   {
    "que": "Technical Writer",
