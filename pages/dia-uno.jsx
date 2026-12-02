@@ -594,10 +594,8 @@ const NuevaPost = styled.form`
 `;
 
 const FilaPost = styled.div`
-  /* La que ya dijo que no se apaga: queda para la cuenta, no para la vista. */
-  opacity: ${(p) => (p.$cerrada ? 0.52 : 1)};
   display: grid;
-  grid-template-columns: 1fr 140px 92px auto;
+  grid-template-columns: 1fr 108px 92px auto;
   gap: 8px;
   align-items: baseline;
   padding: 9px 0;
@@ -619,66 +617,15 @@ const Empresa = styled.div`
   a { color: ${BURDEOS}; }
 `;
 
-// El estado se pinta: de un vistazo se ve dónde está cada una sin leer la palabra.
-const COLOR_ESTADO = {
-  Postulado: [SUAVE, "transparent"],
-  "Me contestaron": [TINTA, HUECO],
-  Entrevista: [BURDEOS, BURDEOS_CLARO],
-  Oferta: [OK, "rgba(79,178,134,0.14)"],
-  No: [SUAVE, "transparent"],
-};
-
 const Estado = styled.select`
   font: inherit;
   font-size: 0.82rem;
-  color: ${(p) => (COLOR_ESTADO[p.$e] || COLOR_ESTADO.Postulado)[0]};
-  background: ${(p) => (COLOR_ESTADO[p.$e] || COLOR_ESTADO.Postulado)[1]};
-  font-weight: ${(p) => (p.$e === "Entrevista" || p.$e === "Oferta" ? 600 : 400)};
-  border: 1px solid ${(p) => (p.$e === "Entrevista" || p.$e === "Oferta" ? "transparent" : LINEA)};
+  color: inherit;
+  background: ${HUECO};
+  border: 1px solid ${LINEA};
   border-radius: 99px;
   padding: 3px 8px;
-  width: 100%;
-`;
-
-// El embudo: cuántas hay en cada paso. Es lo primero que mira ella en la sesión y lo que le
-// muestra a él que el problema no es "mandé pocas" o "mandé muchas", sino dónde se traba.
-const Embudo = styled.ol`
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-  margin: 0 0 14px;
-  padding: 0;
-
-  li {
-    flex: 1 1 86px;
-    border: 1px solid ${LINEA};
-    border-radius: 9px;
-    padding: 7px 9px;
-  }
-  b {
-    display: block;
-    font-family: ${MONO};
-    font-size: 1.15rem;
-    font-weight: 700;
-    line-height: 1.1;
-  }
-  span {
-    font-family: ${MONO};
-    font-size: 0.6rem;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
-    color: ${SUAVE};
-  }
-`;
-
-// Una postulación que se mandó y hace rato que no contesta nadie: el seguimiento que en una
-// planilla no se ve y acá canta solo.
-const Espera = styled.span`
-  font-family: ${MONO};
-  font-size: 0.68rem;
-  color: ${TARDE};
-  white-space: nowrap;
+  max-width: 100%;
 `;
 
 const Acuerdo = styled.div`
@@ -823,14 +770,6 @@ export function diaDelCamino(inicio, hoy) {
 }
 
 // La línea de abajo de la barra. Dice dónde está parado, no "vos podés".
-// Días desde que la mandó, solo para las que siguen sin respuesta y ya pasaron 10. Es el
-// recordatorio de seguimiento que una planilla nunca da.
-export function diasSinRespuesta(q, hoy) {
-  if (!q || q.estado !== "Postulado" || !q.fecha || !hoy) return 0;
-  const d = Math.floor((Date.parse(hoy) - Date.parse(q.fecha)) / 86400000);
-  return d >= 10 ? d : 0;
-}
-
 export function fraseDeAvance(hechas, total, pct) {
   if (!total) return "Todavía no hay tareas cargadas.";
   if (hechas === 0) return "Sin tildar todavía. La primera la marcás vos.";
@@ -1261,8 +1200,7 @@ function Detalle({ persona, tareas, postulaciones, hoy, coach, refrescar, setAvi
 
       {coach ? <Agregar persona={persona} hacer={hacer} /> : null}
 
-      <ListaPostulaciones persona={persona} postulaciones={postulaciones} coach={coach} hacer={hacer}
-                          hoy={hoy} />
+      <ListaPostulaciones persona={persona} postulaciones={postulaciones} coach={coach} hacer={hacer} />
 
       <Acuerdo>
         <Rotulo>El acuerdo</Rotulo>
@@ -1488,10 +1426,9 @@ function EditarPaso({ paso, onListo, hacer }) {
 // días de la garantía. Por eso se muestra arriba.
 const ESTADOS = ["Postulado", "Me contestaron", "Entrevista", "Oferta", "No"];
 
-function ListaPostulaciones({ persona, postulaciones, coach, hacer, hoy }) {
+function ListaPostulaciones({ persona, postulaciones, coach, hacer }) {
   const empezo = postulaciones.map((q) => q.fecha).filter(Boolean).sort()[0];
   const vivas = postulaciones.filter((q) => q.estado !== "No").length;
-  const cuantas = (e) => postulaciones.filter((q) => q.estado === e).length;
 
   const cambiar = (q, campos) => hacer(() => pedir("/api/acompanamiento/postulacion", {
     method: "PATCH", body: JSON.stringify({ id: q.id, ...campos }),
@@ -1515,30 +1452,19 @@ function ListaPostulaciones({ persona, postulaciones, coach, hacer, hoy }) {
         </Bajada>
       )}
 
-      {postulaciones.length ? (
-        <Embudo>
-          {ESTADOS.map((e) => (
-            <li key={e}><b>{cuantas(e)}</b><span>{e}</span></li>
-          ))}
-        </Embudo>
-      ) : null}
-
       {postulaciones.map((q) => (
-        <FilaPost key={q.id} $cerrada={q.estado === "No"}>
+        <FilaPost key={q.id}>
           <Empresa>
             <strong>{q.empresa}</strong>
             {q.puesto ? <span> · {q.puesto}</span> : null}
             {q.link ? <span> · <a href={q.link} target="_blank" rel="noopener noreferrer">el aviso</a></span> : null}
             {q.nota ? <Notas style={{ margin: "2px 0 0" }}>{q.nota}</Notas> : null}
           </Empresa>
-          <Estado value={q.estado} $e={q.estado} aria-label={"Estado de " + q.empresa}
+          <Estado value={q.estado} aria-label={"Estado de " + q.empresa}
                   onChange={(e) => cambiar(q, { estado: e.target.value })}>
             {ESTADOS.map((e) => <option key={e} value={e}>{e}</option>)}
           </Estado>
-          <Vence>
-            {diaMes(q.fecha)}
-            {diasSinRespuesta(q, hoy) ? <><br /><Espera>{diasSinRespuesta(q, hoy)} días</Espera></> : null}
-          </Vence>
+          <Vence>{diaMes(q.fecha)}</Vence>
           <Chico type="button" onClick={() => borrar(q)} aria-label={"Borrar " + q.empresa}>×</Chico>
         </FilaPost>
       ))}
