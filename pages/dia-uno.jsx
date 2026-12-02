@@ -153,7 +153,7 @@ const Panel = styled.section`
   background: ${PANEL};
   border: 1px solid ${LINEA};
   border-radius: 10px;
-  padding: 16px;
+  padding: 22px;
   min-width: 0;
 `;
 
@@ -319,8 +319,8 @@ const Empuje = styled.p`
 
 const Semana = styled.div`
   border-top: 1px solid ${LINEA};
-  padding-top: 14px;
-  margin-top: 18px;
+  padding-top: 22px;
+  margin-top: 34px;
   &:first-of-type { border-top: 0; margin-top: 0; padding-top: 0; }
 
   h3 {
@@ -329,7 +329,7 @@ const Semana = styled.div`
     letter-spacing: 0.11em;
     text-transform: uppercase;
     color: ${SUAVE};
-    margin: 0 0 9px;
+    margin: 0 0 14px;
     font-weight: 500;
   }
   h3 b { color: ${BURDEOS}; font-weight: 700; }
@@ -345,7 +345,7 @@ const Tarea = styled.div`
   column-gap: 11px;
   row-gap: 3px;
   align-items: start;
-  padding: 9px 0;
+  padding: 13px 0;
   border-bottom: 1px dotted ${LINEA};
   &:last-child { border-bottom: 0; }
   ${(p) => (p.$borrador ? `opacity:.82;` : "")}
@@ -441,8 +441,8 @@ const Marca = styled.sup`
 
 const Pie = styled.div`
   grid-column: 1 / -1;
-  margin: 13px 0 0;
-  padding: 11px 0 0;
+  margin: 20px 0 0;
+  padding: 15px 0 0;
   border-top: 1px solid ${LINEA};
 
   p {
@@ -472,7 +472,7 @@ const Pie = styled.div`
 // primero lo que tiene que hacer sí o sí, y el resto queda como lo que suma si llega.
 const SiSobra = styled.div`
   grid-column: 1 / -1;
-  margin: 12px 0 2px;
+  margin: 22px 0 4px;
   font-family: ${MONO};
   font-size: 0.63rem;
   letter-spacing: 0.1em;
@@ -578,9 +578,9 @@ const Fila = styled.form`
 `;
 
 const Planilla = styled.div`
-  margin-top: 26px;
+  margin-top: 40px;
   border-top: 1px solid ${LINEA};
-  padding-top: 16px;
+  padding-top: 24px;
 `;
 
 const NuevaPost = styled.form`
@@ -600,7 +600,7 @@ const FilaPost = styled.div`
   grid-template-columns: 1fr 140px 92px auto;
   gap: 8px;
   align-items: baseline;
-  padding: 9px 0;
+  padding: 13px 0;
   border-bottom: 1px dotted ${LINEA};
   &:last-of-type { border-bottom: 0; }
   @media (max-width: 620px) {
@@ -640,6 +640,93 @@ const Estado = styled.select`
   width: 100%;
 `;
 
+// ——— La línea de tiempo de una postulación ———
+//
+// Cande, 02/12: "que se pueda poner la fecha en la cual se programa el siguiente paso y qué es y la
+// fecha en la cual pasó, y la fecha de inicio". El estado dice DÓNDE está; esto dice qué pasó y qué
+// viene. Cada instancia tiene su nombre (RRHH, Técnica, o la que ella escriba) y dos fechas: para
+// cuándo está agendada y cuándo pasó de verdad.
+
+const Linea = styled.div`
+  grid-column: 1 / -1;
+  margin: 9px 0 2px;
+  padding: 10px 0 2px 13px;
+  border-left: 2px solid ${LINEA};
+`;
+
+const Instancia = styled.div`
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  gap: 8px;
+  align-items: end;
+  margin-bottom: 8px;
+
+  /* El nombre de la instancia. Lo que ya pasó se ve firme; lo que falta, más suave. */
+  > b {
+    font-size: 0.82rem;
+    font-weight: ${(p) => (p.$paso ? 600 : 500)};
+    color: ${(p) => (p.$paso ? TINTA : SUAVE)};
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 620px) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    > b { grid-column: 1 / -1; }
+  }
+`;
+
+// Las dos fechas de una instancia. La de "cuándo" se escribe; la de "pasó" también, y vacía quiere
+// decir que todavía no pasó. Chiquitas: son datos, no títulos.
+const Fecha = styled.input`
+  font: inherit;
+  font-family: ${MONO};
+  font-size: 0.7rem;
+  color: ${(p) => (p.$lleno ? TINTA : SUAVE)};
+  background: ${(p) => (p.$lleno ? HUECO : "transparent")};
+  border: 1px solid ${LINEA};
+  border-radius: 7px;
+  padding: 2px 6px;
+  width: 128px;
+  &:focus { outline: 2px solid ${BURDEOS}; outline-offset: 1px; }
+`;
+
+const Rotulito = styled.span`
+  font-family: ${MONO};
+  font-size: 0.58rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: ${SUAVE};
+  display: block;
+  margin-bottom: 2px;
+`;
+
+// El renglón de "qué sigue": la instancia agendada más próxima, arriba de todo en la fila. Es lo
+// único que ella necesita ver sin abrir nada.
+const QueSigue = styled.span`
+  font-family: ${MONO};
+  font-size: 0.7rem;
+  color: ${BURDEOS};
+  white-space: nowrap;
+`;
+
+const Sumar = styled.form`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-top: 9px;
+`;
+
+const Cual = styled.select`
+  font: inherit;
+  font-size: 0.78rem;
+  border: 1px solid ${LINEA};
+  border-radius: 7px;
+  padding: 3px 7px;
+  background: ${FONDO};
+  color: ${TINTA};
+`;
+
 // El embudo: cuántas hay en cada paso. Es lo primero que mira ella en la sesión y lo que le
 // muestra a él que el problema no es "mandé pocas" o "mandé muchas", sino dónde se traba.
 const Embudo = styled.ol`
@@ -647,7 +734,7 @@ const Embudo = styled.ol`
   display: flex;
   flex-wrap: wrap;
   gap: 7px;
-  margin: 0 0 14px;
+  margin: 0 0 20px;
   padding: 0;
 
   li {
@@ -825,6 +912,17 @@ export function diaDelCamino(inicio, hoy) {
 // La línea de abajo de la barra. Dice dónde está parado, no "vos podés".
 // Días desde que la mandó, solo para las que siguen sin respuesta y ya pasaron 10. Es el
 // recordatorio de seguimiento que una planilla nunca da.
+/**
+ * La instancia que viene: la agendada más próxima que todavía no pasó. Es lo que ella mira primero.
+ * Devuelve null si no hay nada agendado, que también es información: esa postulación no tiene
+ * próximo paso y alguien se tiene que mover.
+ */
+export function loQueSigue(lista) {
+  const pendientes = (lista || []).filter((i) => i.cuando && !i.pasoEl);
+  if (!pendientes.length) return null;
+  return pendientes.reduce((a, b) => (a.cuando <= b.cuando ? a : b));
+}
+
 export function diasSinRespuesta(q, hoy) {
   if (!q || q.estado !== "Postulado" || !q.fecha || !hoy) return 0;
   const d = Math.floor((Date.parse(hoy) - Date.parse(q.fecha)) / 86400000);
@@ -999,7 +1097,7 @@ function Login({ onEntro }) {
 // ——— Adentro ———
 
 function Adentro({ panel, refrescar, aviso, setAviso }) {
-  const { yo, gente, tareas: delServidor, hoy, plantilla = [], postulaciones = [] } = panel;
+  const { yo, gente, tareas: delServidor, hoy, plantilla = [], postulaciones = [], instancias = [] } = panel;
   const coach = yo.rol === "coach";
 
   // Tildar y cambiar de imprescindible a deseable se dibujan en el acto y NO recargan el panel.
@@ -1045,6 +1143,7 @@ function Adentro({ panel, refrescar, aviso, setAviso }) {
   const detalle = persona ? (
     <Detalle persona={persona} tareas={tareas.filter((t) => t.persona === persona.id)}
              postulaciones={postulaciones.filter((q) => q.persona === persona.id)}
+             instancias={instancias}
              hoy={hoy} coach={coach} refrescar={refrescar} setAviso={setAviso}
              cambiarYa={cambiarYa} />
   ) : (
@@ -1121,7 +1220,7 @@ function Adentro({ panel, refrescar, aviso, setAviso }) {
   );
 }
 
-function Detalle({ persona, tareas, postulaciones, hoy, coach, refrescar, setAviso, cambiarYa }) {
+function Detalle({ persona, tareas, postulaciones, instancias, hoy, coach, refrescar, setAviso, cambiarYa }) {
   // El porcentaje mide lo imprescindible: es lo que ella pidió sí o sí. Lo deseable suma aparte,
   // así nadie llega al 100 por lo que "estaría bueno" sin haber hecho lo que había que hacer.
   const claves = tareas.filter((t) => t.imprescindible !== false);
@@ -1261,8 +1360,8 @@ function Detalle({ persona, tareas, postulaciones, hoy, coach, refrescar, setAvi
 
       {coach ? <Agregar persona={persona} hacer={hacer} /> : null}
 
-      <ListaPostulaciones persona={persona} postulaciones={postulaciones} coach={coach} hacer={hacer}
-                          hoy={hoy} />
+      <ListaPostulaciones persona={persona} postulaciones={postulaciones} instancias={instancias}
+                          coach={coach} hacer={hacer} hoy={hoy} />
 
       <Acuerdo>
         <Rotulo>El acuerdo</Rotulo>
@@ -1487,8 +1586,13 @@ function EditarPaso({ paso, onListo, hacer }) {
 // La fecha de la primera postulación es cuándo empezó a aplicar, que es desde cuándo corren los 60
 // días de la garantía. Por eso se muestra arriba.
 const ESTADOS = ["Postulado", "Me contestaron", "Entrevista", "Oferta", "No"];
+// Las instancias que se repiten, para no escribirlas. NO es una lista cerrada: "Otra" abre un
+// campo, porque cada empresa le pone un nombre distinto al mismo paso. Igual a INSTANCIAS en
+// lib/acompanamiento.js; si cambiás una, cambiá la otra.
+const INSTANCIAS = ["RRHH", "Técnica", "Oferta"];
 
-function ListaPostulaciones({ persona, postulaciones, coach, hacer, hoy }) {
+function ListaPostulaciones({ persona, postulaciones, instancias = [], coach, hacer, hoy }) {
+  const [abierto, setAbierto] = React.useState(null);
   const empezo = postulaciones.map((q) => q.fecha).filter(Boolean).sort()[0];
   const vivas = postulaciones.filter((q) => q.estado !== "No").length;
   const cuantas = (e) => postulaciones.filter((q) => q.estado === e).length;
@@ -1499,6 +1603,7 @@ function ListaPostulaciones({ persona, postulaciones, coach, hacer, hoy }) {
   const borrar = (q) => hacer(() => pedir("/api/acompanamiento/postulacion", {
     method: "DELETE", body: JSON.stringify({ id: q.id }),
   }));
+  // Una fila abierta por vez: nueve procesos desplegados a la vez no se leen.
 
   return (
     <Planilla>
@@ -1523,28 +1628,135 @@ function ListaPostulaciones({ persona, postulaciones, coach, hacer, hoy }) {
         </Embudo>
       ) : null}
 
-      {postulaciones.map((q) => (
-        <FilaPost key={q.id} $cerrada={q.estado === "No"}>
-          <Empresa>
-            <strong>{q.empresa}</strong>
-            {q.puesto ? <span> · {q.puesto}</span> : null}
-            {q.link ? <span> · <a href={q.link} target="_blank" rel="noopener noreferrer">el aviso</a></span> : null}
-            {q.nota ? <Notas style={{ margin: "2px 0 0" }}>{q.nota}</Notas> : null}
-          </Empresa>
-          <Estado value={q.estado} $e={q.estado} aria-label={"Estado de " + q.empresa}
-                  onChange={(e) => cambiar(q, { estado: e.target.value })}>
-            {ESTADOS.map((e) => <option key={e} value={e}>{e}</option>)}
-          </Estado>
-          <Vence>
-            {diaMes(q.fecha)}
-            {diasSinRespuesta(q, hoy) ? <><br /><Espera>{diasSinRespuesta(q, hoy)} días</Espera></> : null}
-          </Vence>
-          <Chico type="button" onClick={() => borrar(q)} aria-label={"Borrar " + q.empresa}>×</Chico>
-        </FilaPost>
-      ))}
+      {postulaciones.map((q) => {
+        const suyas = instancias.filter((i) => i.postulacion === q.id);
+        const sigue = loQueSigue(suyas);
+        const abierta = abierto === q.id;
+        return (
+          <FilaPost key={q.id} $cerrada={q.estado === "No"}>
+            <Empresa>
+              <strong>{q.empresa}</strong>
+              {q.puesto ? <span> · {q.puesto}</span> : null}
+              {q.link ? <span> · <a href={q.link} target="_blank" rel="noopener noreferrer">el aviso</a></span> : null}
+              {q.nota ? <Notas style={{ margin: "2px 0 0" }}>{q.nota}</Notas> : null}
+              {/* Lo que viene, sin abrir nada: es la única línea que ella necesita de un vistazo. */}
+              <Notas style={{ margin: "3px 0 0" }}>
+                <Chico type="button" onClick={() => setAbierto(abierta ? null : q.id)}
+                       aria-expanded={abierta}
+                       style={{ padding: 0, textDecoration: "underline" }}>
+                  {abierta ? "cerrar el proceso" : suyas.length
+                    ? `el proceso (${suyas.length})`
+                    : "anotar el proceso"}
+                </Chico>
+                {sigue ? <QueSigue>{"  ·  sigue: " + sigue.que + " el " + diaMes(sigue.cuando)}</QueSigue> : null}
+              </Notas>
+            </Empresa>
+            <Estado value={q.estado} $e={q.estado} aria-label={"Estado de " + q.empresa}
+                    onChange={(e) => cambiar(q, { estado: e.target.value })}>
+              {ESTADOS.map((e) => <option key={e} value={e}>{e}</option>)}
+            </Estado>
+            <Vence>
+              {diaMes(q.fecha)}
+              {diasSinRespuesta(q, hoy) ? <><br /><Espera>{diasSinRespuesta(q, hoy)} días</Espera></> : null}
+            </Vence>
+            <Chico type="button" onClick={() => borrar(q)} aria-label={"Borrar " + q.empresa}>×</Chico>
+            {abierta ? <Proceso postulacion={q} instancias={suyas} hacer={hacer} /> : null}
+          </FilaPost>
+        );
+      })}
 
       <AgregarPostulacion persona={persona} hacer={hacer} />
     </Planilla>
+  );
+}
+
+/**
+ * El proceso de una postulación: qué instancias tuvo, cuándo están agendadas y cuándo pasaron.
+ *
+ * Las dos fechas son distintas a propósito. "Para cuándo" es la agenda: lo que ella mira para saber
+ * qué le viene esta semana a cada uno. "Pasó el" es el hecho: se completa después, y mientras esté
+ * vacía la instancia sigue contando como pendiente. Una entrevista que se cae se desagenda
+ * borrando la fecha, no borrando la instancia.
+ */
+function Proceso({ postulacion, instancias, hacer }) {
+  const cambiar = (i, campos) => hacer(() => pedir("/api/acompanamiento/instancia", {
+    method: "PATCH", body: JSON.stringify({ id: i.id, ...campos }),
+  }));
+  const borrar = (i) => hacer(() => pedir("/api/acompanamiento/instancia", {
+    method: "DELETE", body: JSON.stringify({ id: i.id }),
+  }));
+
+  return (
+    <Linea>
+      {instancias.length ? (
+        instancias.map((i, n) => (
+          <Instancia key={i.id} $paso={!!i.pasoEl}>
+            <b>{i.que}</b>
+            <label>
+              {/* Los rótulos van UNA vez, arriba de la primera: repetidos en cada renglón tapan los
+                  nombres de las instancias, que es lo que se lee. */}
+              {n === 0 ? <Rotulito>Para cuándo</Rotulito> : null}
+              <Fecha type="date" value={i.cuando || ""} $lleno={!!i.cuando}
+                     aria-label={"Para cuándo es " + i.que}
+                     onChange={(e) => cambiar(i, { cuando: e.target.value || null })} />
+            </label>
+            <label>
+              {n === 0 ? <Rotulito>Pasó el</Rotulito> : null}
+              <Fecha type="date" value={i.pasoEl || ""} $lleno={!!i.pasoEl}
+                     aria-label={"Cuándo pasó " + i.que}
+                     onChange={(e) => cambiar(i, { pasoEl: e.target.value || null })} />
+            </label>
+            <Chico type="button" onClick={() => borrar(i)} aria-label={"Borrar " + i.que}>×</Chico>
+          </Instancia>
+        ))
+      ) : (
+        <Notas style={{ margin: 0 }}>Todavía no hay ninguna instancia anotada.</Notas>
+      )}
+      <SumarInstancia postulacion={postulacion} hacer={hacer} />
+    </Linea>
+  );
+}
+
+/**
+ * Sumar una instancia. El desplegable trae las tres que se repiten y una opción "Otra", que abre un
+ * campo para escribirla: cada empresa le pone un nombre distinto al mismo paso y una lista cerrada
+ * envejece mal. Pedido de Cande, 02/12: "rrhh, técnica, y una que sea agregar, y que se abra un
+ * text field para escribir algo".
+ */
+function SumarInstancia({ postulacion, hacer }) {
+  const [cual, setCual] = React.useState(INSTANCIAS[0]);
+  const [otra, setOtra] = React.useState("");
+  const [cuando, setCuando] = React.useState("");
+  const esOtra = cual === "Otra";
+  const nombre = esOtra ? otra.trim() : cual;
+
+  function mandar(e) {
+    e.preventDefault();
+    if (!nombre) return;
+    hacer(() => pedir("/api/acompanamiento/instancia", {
+      method: "POST",
+      body: JSON.stringify({ postulacion: postulacion.id, que: nombre, cuando: cuando || null }),
+    }));
+    setOtra("");
+    setCuando("");
+    setCual(INSTANCIAS[0]);
+  }
+
+  return (
+    <Sumar onSubmit={mandar}>
+      <Cual value={cual} onChange={(e) => setCual(e.target.value)} aria-label="Qué instancia">
+        {INSTANCIAS.map((x) => <option key={x} value={x}>{x}</option>)}
+        <option value="Otra">Otra...</option>
+      </Cual>
+      {esOtra ? (
+        <Campo value={otra} onChange={(e) => setOtra(e.target.value)} maxLength={60} autoFocus
+               placeholder="Cómo se llama" aria-label="Nombre de la instancia"
+               style={{ width: 170 }} />
+      ) : null}
+      <Fecha type="date" value={cuando} $lleno={!!cuando}
+             onChange={(e) => setCuando(e.target.value)} aria-label="Para cuándo" />
+      <Boton type="submit" disabled={!nombre}>Sumar</Boton>
+    </Sumar>
   );
 }
 
