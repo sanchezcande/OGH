@@ -243,6 +243,15 @@ const Boton = styled.button`
   &:focus-visible { outline: 2px solid ${TINTA}; outline-offset: 2px; }
 `;
 
+// El "Sumar" del renglón del proceso. El Boton normal mide 11px de alto de padding y tipografía
+// entera: al lado de un select de .78rem y una fecha de .70rem sobresale arriba y abajo. 02/12,
+// Cande: "el botón sumar re sobresale, queda raro, o sea arriba y abajo".
+const BotonChico = styled(Boton)`
+  font-size: 0.78rem;
+  padding: 4px 12px;
+  border-radius: 6px;
+`;
+
 const BotonFino = styled(Boton)`
   background: none;
   color: ${BURDEOS};
@@ -580,11 +589,23 @@ const Fila = styled.form`
   > *:first-child { flex: 1; min-width: 150px; }
 `;
 
-const Planilla = styled.div`
-  margin-top: 40px;
-  border-top: 1px solid ${LINEA};
-  padding-top: 24px;
+// Las tres partes del detalle son cajas aparte, no una lista larga con rayas. 02/12, Cande: "te
+// pedí que hagas una separación entre los pasos a seguir y la parte de postulaciones, queda junto
+// y marea, tipo que sean dos cajas contenedoras distintas".
+const Caja = styled.div`
+  background: ${HUECO};
+  border: 1px solid ${LINEA};
+  border-radius: 10px;
+  padding: 18px 20px;
+  margin-top: 20px;
+  min-width: 0;
+
+  @media (max-width: 620px) {
+    padding: 15px 14px;
+  }
 `;
+
+const Planilla = styled(Caja)``;
 
 const NuevaPost = styled.form`
   display: grid;
@@ -779,10 +800,7 @@ const Espera = styled.span`
   white-space: nowrap;
 `;
 
-const Acuerdo = styled.div`
-  margin-top: 22px;
-  border-top: 1px solid ${LINEA};
-  padding-top: 16px;
+const Acuerdo = styled(Caja)`
   p { margin: 0 0 8px; color: ${SUAVE}; font-size: 0.88rem; }
   a { color: ${BURDEOS}; }
 `;
@@ -1138,7 +1156,7 @@ function Adentro({ panel, refrescar, aviso, setAviso }) {
   // segundo en volver de Neon, y hasta entonces la pantalla no mostraba la tarea ni la postulación
   // nueva: el formulario se vaciaba y parecía que el botón no había agarrado. 02/12, Cande:
   // "acabo de sumar un trabajo al de Tomás y no aparece enseguida".
-  const [recien, setRecien] = React.useState({ tareas: [], postulaciones: [] });
+  const [recien, setRecien] = React.useState({ tareas: [], postulaciones: [], instancias: [] });
   // sumar(que, fila) pinta una fila que todavía no está en el servidor. Con `enLugarDe` reemplaza
   // la provisional por la de verdad cuando el servidor contesta, y con fila null la saca si el
   // guardado falló. Desde Bali el POST tarda uno o dos segundos: sin esto el formulario se vacía y
@@ -1158,6 +1176,14 @@ function Adentro({ panel, refrescar, aviso, setAviso }) {
     );
   }, [delServidor, optimista, recien.tareas]);
 
+  // Mismo orden que trae el servidor: por fecha, y las que no tienen, al final.
+  const insts = React.useMemo(() => {
+    const faltan = recien.instancias.filter((n) => !instancias.some((i) => i.id === n.id));
+    return [...instancias, ...faltan].sort(
+      (a, b) => (a.cuando || "9").localeCompare(b.cuando || "9")
+    );
+  }, [instancias, recien.instancias]);
+
   // Mismo orden que trae el servidor: la más nueva arriba, y sin fecha al final.
   const postus = React.useMemo(() => {
     const faltan = recien.postulaciones.filter((n) => !postulaciones.some((q) => q.id === n.id));
@@ -1168,7 +1194,9 @@ function Adentro({ panel, refrescar, aviso, setAviso }) {
 
   // Cuando llega una lectura nueva del servidor, lo pintado a mano ya está adentro: se descarta.
   React.useEffect(() => { setOptimista({}); }, [delServidor]);
-  React.useEffect(() => { setRecien({ tareas: [], postulaciones: [] }); }, [delServidor, postulaciones]);
+  React.useEffect(() => {
+    setRecien({ tareas: [], postulaciones: [], instancias: [] });
+  }, [delServidor, postulaciones, instancias]);
 
   async function cambiarYa(t, campos) {
     setOptimista((o) => ({ ...o, [t.id]: { ...o[t.id], ...campos } }));
@@ -1211,7 +1239,7 @@ function Adentro({ panel, refrescar, aviso, setAviso }) {
   const detalle = persona ? (
     <Detalle persona={persona} tareas={suyas}
              postulaciones={postus.filter((q) => q.persona === persona.id)}
-             instancias={instancias}
+             instancias={insts}
              hoy={hoy} coach={coach && !espiando} soloMirar={espiando}
              verComoEl={coach && !espiando ? () => setEspiando(true) : null}
              refrescar={refrescar} setAviso={setAviso}
@@ -1387,6 +1415,8 @@ function Detalle({ persona, tareas, postulaciones, instancias, hoy, coach, soloM
         {deseablesHechas ? <span> · {deseablesHechas} deseables de regalo</span> : null}
       </Empuje>
 
+      <Caja>
+      <Rotulo>{coach ? "Sus pasos, semana por semana" : "Tus pasos, semana por semana"}</Rotulo>
       {semanasDe(persona).map((s) => {
         const dela = tareas.filter((t) => Number(t.semana) === s);
         const sinSoltar = dela.filter((t) => !t.entregada).length;
@@ -1467,6 +1497,7 @@ function Detalle({ persona, tareas, postulaciones, instancias, hoy, coach, soloM
       })}
 
       {coach ? <Agregar persona={persona} hacer={hacer} sumar={sumar} /> : null}
+      </Caja>
 
       <ListaPostulaciones persona={persona} postulaciones={postulaciones} instancias={instancias}
                           coach={coach} hacer={hacer} hoy={hoy} sumar={sumar} />
@@ -1792,7 +1823,9 @@ function ListaPostulaciones({ persona, postulaciones, instancias = [], coach, ha
               {diasSinRespuesta(q, hoy) ? <><br /><Espera>{diasSinRespuesta(q, hoy)} días</Espera></> : null}
             </Vence>
             <Chico type="button" onClick={() => borrar(q)} aria-label={"Borrar " + q.empresa}>×</Chico>
-            {abierta ? <Proceso postulacion={q} instancias={suyas} hacer={hacer} hoy={hoy} /> : null}
+            {abierta ? (
+              <Proceso postulacion={q} instancias={suyas} hacer={hacer} hoy={hoy} sumar={sumar} />
+            ) : null}
           </FilaPost>
         );
       })}
@@ -1810,7 +1843,7 @@ function ListaPostulaciones({ persona, postulaciones, instancias = [], coach, ha
  * vacía la instancia sigue contando como pendiente. Una entrevista que se cae se desagenda
  * borrando la fecha, no borrando la instancia.
  */
-function Proceso({ postulacion, instancias, hacer, hoy }) {
+function Proceso({ postulacion, instancias, hacer, hoy, sumar }) {
   const [abierto, setAbierto] = React.useState(false);
   // La que todavía no pasó. Mientras haya una, no se agrega otra: el formulario ni aparece.
   const pendiente = instancias.find((i) => i.cuando && hoy && i.cuando >= hoy);
@@ -1849,7 +1882,8 @@ function Proceso({ postulacion, instancias, hacer, hoy }) {
           Cuando pase {pendiente.que}, anotá la que sigue.
         </Notas>
       ) : abierto ? (
-        <SumarInstancia postulacion={postulacion} hacer={hacer} cerrar={() => setAbierto(false)} />
+        <SumarInstancia postulacion={postulacion} hacer={hacer} sumar={sumar}
+                        cerrar={() => setAbierto(false)} />
       ) : (
         <Chico type="button" onClick={() => setAbierto(true)}
                style={{ marginTop: 9, textDecoration: "underline" }}>
@@ -1866,7 +1900,7 @@ function Proceso({ postulacion, instancias, hacer, hoy }) {
  * envejece mal. Pedido de Cande, 02/12: "rrhh, técnica, y una que sea agregar, y que se abra un
  * text field para escribir algo".
  */
-function SumarInstancia({ postulacion, hacer, cerrar }) {
+function SumarInstancia({ postulacion, hacer, sumar, cerrar }) {
   const [cual, setCual] = React.useState(INSTANCIAS[0]);
   const [otra, setOtra] = React.useState("");
   const [cuando, setCuando] = React.useState("");
@@ -1876,10 +1910,24 @@ function SumarInstancia({ postulacion, hacer, cerrar }) {
   function mandar(e) {
     e.preventDefault();
     if (!nombre) return;
-    hacer(() => pedir("/api/acompanamiento/instancia", {
-      method: "POST",
-      body: JSON.stringify({ postulacion: postulacion.id, que: nombre, cuando: cuando || null }),
-    }));
+    // Se pinta antes de mandarla, como la tarea y la postulación: el viaje a Neon tarda un segundo
+    // o dos y el renglón tiene que estar apenas toca Sumar.
+    const provisional = {
+      id: "nueva-" + Date.now(), postulacion: postulacion.id, que: nombre, cuando: cuando || null,
+    };
+    sumar?.("instancias", provisional);
+    hacer(async () => {
+      try {
+        const r = await pedir("/api/acompanamiento/instancia", {
+          method: "POST",
+          body: JSON.stringify({ postulacion: postulacion.id, que: nombre, cuando: cuando || null }),
+        });
+        sumar?.("instancias", r?.instancia, provisional.id);
+      } catch (e) {
+        sumar?.("instancias", null, provisional.id);
+        throw e;
+      }
+    });
     setOtra("");
     setCuando("");
     setCual(INSTANCIAS[0]);
@@ -1899,7 +1947,7 @@ function SumarInstancia({ postulacion, hacer, cerrar }) {
       ) : null}
       <Fecha type="date" value={cuando} $lleno={!!cuando}
              onChange={(e) => setCuando(e.target.value)} aria-label="Qué día" />
-      <Boton type="submit" disabled={!nombre}>Sumar</Boton>
+      <BotonChico type="submit" disabled={!nombre}>Sumar</BotonChico>
       {cerrar ? <Chico type="button" onClick={cerrar}>cancelar</Chico> : null}
     </Sumar>
   );
