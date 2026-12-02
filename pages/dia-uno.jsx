@@ -467,6 +467,36 @@ const Pie = styled.div`
   a { color: ${BURDEOS}; }
 `;
 
+// Lo deseable va junto y abajo, bajo este renglón. Cande, 02/12: "pensemos para marcar
+// imprescindible o deseable". Separarlo gana más que una etiqueta en cada tarea: el que entra ve
+// primero lo que tiene que hacer sí o sí, y el resto queda como lo que suma si llega.
+const SiSobra = styled.div`
+  grid-column: 1 / -1;
+  margin: 12px 0 2px;
+  font-family: ${MONO};
+  font-size: 0.63rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: ${SUAVE};
+`;
+
+// El interruptor de cada tarea, solo para ella: imprescindible o deseable.
+const Marcar = styled.button`
+  font-family: ${MONO};
+  font-size: 0.6rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-weight: 600;
+  border-radius: 99px;
+  padding: 2px 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  border: 1px solid ${(p) => (p.$clave ? "transparent" : LINEA)};
+  background: ${(p) => (p.$clave ? BURDEOS_CLARO : "transparent")};
+  color: ${(p) => (p.$clave ? BURDEOS : SUAVE)};
+  &:hover { border-color: ${BURDEOS}; color: ${BURDEOS}; }
+`;
+
 const Area = styled.textarea`
   font: inherit;
   color: inherit;
@@ -945,7 +975,9 @@ function Adentro({ panel, refrescar, aviso, setAviso }) {
               <Gente>
                 {gente.map((p) => {
                   const mias = tareas.filter((t) => t.persona === p.id);
-                  const hechas = mias.filter((t) => t.hecha).length;
+                  // Mismo criterio que el porcentaje de adentro: se cuenta lo imprescindible.
+                  const suyas = mias.filter((t) => t.imprescindible !== false);
+                  const hechas = suyas.filter((t) => t.hecha).length;
                   const borradores = mias.filter((t) => !t.entregada).length;
                   return (
                     <li key={p.id}>
@@ -953,7 +985,7 @@ function Adentro({ panel, refrescar, aviso, setAviso }) {
                               onClick={() => { setElegido(p.id); setVista("gente"); }}>
                         <span>{p.nombre}</span>
                         <Cuenta as="span">
-                          {hechas}/{mias.length}{borradores ? ` · ${borradores} sin soltar` : ""}
+                          {hechas}/{suyas.length}{borradores ? ` · ${borradores} sin soltar` : ""}
                         </Cuenta>
                       </button>
                     </li>
@@ -989,8 +1021,12 @@ function Detalle({ persona, tareas: delServidor, postulaciones, hoy, coach, refr
     [delServidor, optimista]
   );
 
-  const hechas = tareas.filter((t) => t.hecha).length;
-  const pct = tareas.length ? Math.round((hechas * 100) / tareas.length) : 0;
+  // El porcentaje mide lo imprescindible: es lo que ella pidió sí o sí. Lo deseable suma aparte,
+  // así nadie llega al 100 por lo que "estaría bueno" sin haber hecho lo que había que hacer.
+  const claves = tareas.filter((t) => t.imprescindible !== false);
+  const hechas = claves.filter((t) => t.hecha).length;
+  const deseablesHechas = tareas.filter((t) => t.imprescindible === false && t.hecha).length;
+  const pct = claves.length ? Math.round((hechas * 100) / claves.length) : 0;
   const dia = diaDelCamino(persona.inicio, hoy);
   const semanaDeHoy = Math.min(
     semanasDe(persona).length,
@@ -1027,6 +1063,11 @@ function Detalle({ persona, tareas: delServidor, postulaciones, hoy, coach, refr
     olvidar(t.id);
   }
 
+  const cambiarMarca = (t) => hacer(() => pedir("/api/acompanamiento/tarea", {
+    method: "PATCH",
+    body: JSON.stringify({ id: t.id, imprescindible: t.imprescindible === false }),
+  }));
+
   const borrar = (t) => hacer(() => pedir("/api/acompanamiento/tarea", {
     method: "DELETE", body: JSON.stringify({ id: t.id }),
   }));
@@ -1054,15 +1095,19 @@ function Detalle({ persona, tareas: delServidor, postulaciones, hoy, coach, refr
       </Cabeza>
       <Barra><i style={{ width: pct + "%" }} /></Barra>
       <Empuje>
-        {fraseDeAvance(hechas, tareas.length, pct)}{" "}
-        <b>{hechas}/{tareas.length}</b>
+        {fraseDeAvance(hechas, claves.length, pct)}{" "}
+        <b>{hechas}/{claves.length}</b>
+        {deseablesHechas ? <span> · {deseablesHechas} deseables de regalo</span> : null}
       </Empuje>
 
       {semanasDe(persona).map((s) => {
         const dela = tareas.filter((t) => Number(t.semana) === s);
         const sinSoltar = dela.filter((t) => !t.entregada).length;
         // Las que tienen detalle se numeran de 1 en adelante dentro de la semana, y el texto va al pie.
-        const conNota = dela.filter((t) => t.detalle);
+        const deLaSemana = dela.filter((t) => t.imprescindible !== false);
+        const siSobra = dela.filter((t) => t.imprescindible === false);
+        const ordenadas = [...deLaSemana, ...siSobra];
+        const conNota = ordenadas.filter((t) => t.detalle);
         return (
           <Semana key={s}>
             <TituloSemana>
@@ -1077,12 +1122,16 @@ function Detalle({ persona, tareas: delServidor, postulaciones, hoy, coach, refr
               ) : null}
             </TituloSemana>
             {dela.length === 0 ? <Vence>Sin tareas cargadas.</Vence> : null}
-            {dela.map((t) =>
-              editando === t.id ? (
-                <Editar key={t.id} tarea={t} persona={persona} onListo={() => setEditando(null)}
+            {ordenadas.map((t, i) => (
+              <React.Fragment key={t.id}>
+              {i === deLaSemana.length && siSobra.length ? (
+                <SiSobra>Si te sobra tiempo</SiSobra>
+              ) : null}
+              {editando === t.id ? (
+                <Editar tarea={t} persona={persona} onListo={() => setEditando(null)}
                         hacer={hacer} />
               ) : (
-                <Tarea key={t.id} $lista={t.hecha} $borrador={coach && !t.entregada}>
+                <Tarea $lista={t.hecha} $borrador={coach && !t.entregada}>
                   <input type="checkbox" id={"t-" + t.id} checked={t.hecha}
                          aria-label={"Hecha: " + t.texto}
                          onChange={(e) => marcar(t, e.target.checked)} />
@@ -1097,6 +1146,11 @@ function Detalle({ persona, tareas: delServidor, postulaciones, hoy, coach, refr
                     </Vence>
                     {coach ? (
                       <>
+                        <Marcar type="button" $clave={t.imprescindible !== false}
+                                onClick={() => cambiarMarca(t)}
+                                title="Tocala para cambiarla de imprescindible a deseable">
+                          {t.imprescindible === false ? "deseable" : "imprescindible"}
+                        </Marcar>
                         {!t.entregada ? <Chico type="button" onClick={() => soltar(t)}>soltar</Chico> : null}
                         <Chico type="button" onClick={() => setEditando(t.id)}>editar</Chico>
                         <Chico type="button" onClick={() => borrar(t)} aria-label={"Borrar: " + t.texto}>×</Chico>
@@ -1104,8 +1158,9 @@ function Detalle({ persona, tareas: delServidor, postulaciones, hoy, coach, refr
                     ) : null}
                   </Acciones>
                 </Tarea>
-              )
-            )}
+              )}
+              </React.Fragment>
+            ))}
             {conNota.length ? (
               <Pie>
                 {conNota.map((t, i) => (

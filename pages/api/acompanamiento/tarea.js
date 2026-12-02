@@ -46,7 +46,10 @@ export default async function handler(req, res) {
         const t = await entregarTarea(yo, id, b.entregada);
         return t ? res.status(200).json({ ok: true, tarea: t }) : res.status(403).json({ error: "Las tareas las suelta Cande." });
       }
-      const t = await editarTarea(yo, id, { texto, detalle, vence: b.vence, semana: b.semana });
+      const t = await editarTarea(yo, id, {
+        texto, detalle, vence: b.vence, semana: b.semana,
+        imprescindible: typeof b.imprescindible === "boolean" ? b.imprescindible : undefined,
+      });
       return t ? res.status(200).json({ ok: true, tarea: t }) : res.status(403).json({ error: "Las tareas las edita Cande." });
     }
 
