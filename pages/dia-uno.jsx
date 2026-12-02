@@ -656,7 +656,7 @@ const Linea = styled.div`
 
 const Instancia = styled.div`
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 68px 128px auto;
+  grid-template-columns: minmax(0, 1fr) auto auto auto auto;
   gap: 8px;
   align-items: center;
   margin-bottom: 8px;
@@ -675,15 +675,22 @@ const Instancia = styled.div`
   }
 `;
 
-// "Pasó" o "Falta", al lado de la fecha. No es un campo: lo decide la fecha sola. Cande, 02/12:
-// "inmediatamente pasa la fecha ya queda como la fecha que pasó".
-const Cuando = styled.span`
+// Cuánto falta, contado. Cande, 02/12: "no me gusta que diga falta, de última que haga la cuenta,
+// faltan x días me gusta". Nada que marcar a mano: lo dice el calendario.
+const Faltan = styled.span`
   font-family: ${MONO};
-  font-size: 0.62rem;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  text-align: right;
-  color: ${(p) => (p.$paso ? OK : BURDEOS)};
+  font-size: 0.68rem;
+  white-space: nowrap;
+  color: ${(p) => (p.$paso ? SUAVE : BURDEOS)};
+  font-weight: ${(p) => (p.$hoy ? 700 : 400)};
+`;
+
+// "es el:" / "fue el:", pegado a la fecha. Ella lo pidió así: "ahí debería decir, es el: y la fecha".
+const EsEl = styled.span`
+  font-family: ${MONO};
+  font-size: 0.68rem;
+  color: ${SUAVE};
+  white-space: nowrap;
 `;
 
 // Las dos fechas de una instancia. La de "cuándo" se escribe; la de "pasó" también, y vacía quiere
@@ -697,7 +704,7 @@ const Fecha = styled.input`
   border: 1px solid ${LINEA};
   border-radius: 7px;
   padding: 2px 6px;
-  width: 128px;
+  width: 140px;
   &:focus { outline: 2px solid ${BURDEOS}; outline-offset: 1px; }
 `;
 
@@ -920,6 +927,20 @@ export function diaDelCamino(inicio, hoy) {
  * como la fecha que pasó". Devuelve null si no hay nada agendado, que también es información: esa
  * postulación no tiene próximo paso y alguien se tiene que mover.
  */
+/**
+ * Cuántos días faltan para una fecha, o cuántos pasaron. En palabras, porque un número suelto no
+ * dice de qué lado está. Cande, 02/12: "de última que haga la cuenta, faltan x días me gusta".
+ */
+export function cuantoFalta(cuando, hoy) {
+  if (!cuando || !hoy) return "";
+  const d = Math.round((Date.parse(cuando) - Date.parse(hoy)) / 86400000);
+  if (d === 0) return "es hoy";
+  if (d === 1) return "falta 1 día";
+  if (d > 1) return `faltan ${d} días`;
+  if (d === -1) return "fue ayer";
+  return `hace ${-d} días`;
+}
+
 export function loQueSigue(lista, hoy) {
   const porVenir = (lista || []).filter((i) => i.cuando && (!hoy || i.cuando >= hoy));
   if (!porVenir.length) return null;
@@ -1651,7 +1672,12 @@ function ListaPostulaciones({ persona, postulaciones, instancias = [], coach, ha
                     ? `el proceso (${suyas.length})`
                     : "anotar el proceso"}
                 </Chico>
-                {sigue ? <QueSigue>{"  ·  sigue: " + sigue.que + " el " + diaMes(sigue.cuando)}</QueSigue> : null}
+                {sigue ? (
+                <QueSigue>
+                  {"  ·  sigue: " + sigue.que + ", " + cuantoFalta(sigue.cuando, hoy) +
+                   " (" + diaMes(sigue.cuando) + ")"}
+                </QueSigue>
+              ) : null}
               </Notas>
             </Empresa>
             <Estado value={q.estado} $e={q.estado} aria-label={"Estado de " + q.empresa}
@@ -1682,6 +1708,9 @@ function ListaPostulaciones({ persona, postulaciones, instancias = [], coach, ha
  * borrando la fecha, no borrando la instancia.
  */
 function Proceso({ postulacion, instancias, hacer, hoy }) {
+  const [abierto, setAbierto] = React.useState(false);
+  // La que todavía no pasó. Mientras haya una, no se agrega otra: el formulario ni aparece.
+  const pendiente = instancias.find((i) => i.cuando && hoy && i.cuando >= hoy);
   const cambiar = (i, campos) => hacer(() => pedir("/api/acompanamiento/instancia", {
     method: "PATCH", body: JSON.stringify({ id: i.id, ...campos }),
   }));
@@ -1698,7 +1727,8 @@ function Proceso({ postulacion, instancias, hacer, hoy }) {
           return (
             <Instancia key={i.id} $paso={paso}>
               <b>{i.que}</b>
-              <Cuando $paso={paso}>{i.cuando ? (paso ? "Pasó" : "Falta") : ""}</Cuando>
+              <Faltan $paso={paso} $hoy={i.cuando === hoy}>{cuantoFalta(i.cuando, hoy)}</Faltan>
+              <EsEl>{i.cuando ? (paso ? "fue el:" : "es el:") : ""}</EsEl>
               <Fecha type="date" value={i.cuando || ""} $lleno={!!i.cuando}
                      aria-label={"Fecha de " + i.que}
                      onChange={(e) => cambiar(i, { cuando: e.target.value || null })} />
@@ -1709,7 +1739,20 @@ function Proceso({ postulacion, instancias, hacer, hoy }) {
       ) : (
         <Notas style={{ margin: 0 }}>Todavía no hay ninguna instancia anotada.</Notas>
       )}
-      <SumarInstancia postulacion={postulacion} hacer={hacer} />
+      {pendiente ? (
+        // Una sola instancia pendiente por vez. Cande, 02/12: "no puede haber dos en Falta". Un
+        // proceso es una fila: la que sigue se anota cuando esta pasó, no antes.
+        <Notas style={{ margin: "9px 0 0" }}>
+          Cuando pase {pendiente.que}, anotá la que sigue.
+        </Notas>
+      ) : abierto ? (
+        <SumarInstancia postulacion={postulacion} hacer={hacer} cerrar={() => setAbierto(false)} />
+      ) : (
+        <Chico type="button" onClick={() => setAbierto(true)}
+               style={{ marginTop: 9, textDecoration: "underline" }}>
+          + Agregar instancia
+        </Chico>
+      )}
     </Linea>
   );
 }
@@ -1720,7 +1763,7 @@ function Proceso({ postulacion, instancias, hacer, hoy }) {
  * envejece mal. Pedido de Cande, 02/12: "rrhh, técnica, y una que sea agregar, y que se abra un
  * text field para escribir algo".
  */
-function SumarInstancia({ postulacion, hacer }) {
+function SumarInstancia({ postulacion, hacer, cerrar }) {
   const [cual, setCual] = React.useState(INSTANCIAS[0]);
   const [otra, setOtra] = React.useState("");
   const [cuando, setCuando] = React.useState("");
@@ -1737,6 +1780,7 @@ function SumarInstancia({ postulacion, hacer }) {
     setOtra("");
     setCuando("");
     setCual(INSTANCIAS[0]);
+    if (cerrar) cerrar();
   }
 
   return (
@@ -1753,6 +1797,7 @@ function SumarInstancia({ postulacion, hacer }) {
       <Fecha type="date" value={cuando} $lleno={!!cuando}
              onChange={(e) => setCuando(e.target.value)} aria-label="Qué día" />
       <Boton type="submit" disabled={!nombre}>Sumar</Boton>
+      {cerrar ? <Chico type="button" onClick={cerrar}>cancelar</Chico> : null}
     </Sumar>
   );
 }
