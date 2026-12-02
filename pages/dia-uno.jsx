@@ -480,20 +480,44 @@ const SiSobra = styled.div`
   color: ${SUAVE};
 `;
 
-// El interruptor de cada tarea, solo para ella: imprescindible o deseable. Lo normal es que una
-// tarea sea imprescindible, así que esa va callada como "editar" y la que canta es la deseable,
-// que son pocas. Una pastilla burdeos en cada renglón era ruido.
+// El interruptor de cada tarea, solo para ella: el mismo switch del modo, chiquito. Prendido es
+// imprescindible, apagado es deseable. Cande, 02/12: "no puede ser un switch también?".
 const Marcar = styled.button`
-  font: inherit;
-  font-size: 0.78rem;
+  position: relative;
+  flex: none;
+  width: 34px;
+  height: 20px;
+  padding: 0;
   border: 0;
-  background: none;
-  padding: 2px 4px;
+  border-radius: 10px;
+  background: ${(p) => (p.$clave ? BURDEOS : "rgba(120,120,128,0.26)")};
   cursor: pointer;
-  white-space: nowrap;
+  transition: background 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+
+  i {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.15), 0 2px 1px rgba(0, 0, 0, 0.06);
+    transform: translateX(${(p) => (p.$clave ? "14px" : "0")});
+    transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  &:focus-visible { outline: 2px solid ${BURDEOS}; outline-offset: 3px; }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    i { transition: none; }
+  }
+`;
+
+// El switch solo no dice cuál es cuál, así que al lado va la palabra, en el gris de "editar".
+const QueEs = styled.span`
+  font-size: 0.78rem;
   color: ${(p) => (p.$clave ? SUAVE : BURDEOS)};
-  font-weight: ${(p) => (p.$clave ? 400 : 600)};
-  &:hover { color: ${BURDEOS}; }
+  white-space: nowrap;
 `;
 
 const Area = styled.textarea`
@@ -1145,10 +1169,16 @@ function Detalle({ persona, tareas: delServidor, postulaciones, hoy, coach, refr
                     </Vence>
                     {coach ? (
                       <>
-                        <Marcar type="button" $clave={t.imprescindible !== false}
-                                onClick={() => cambiarMarca(t)}
-                                title="Tocala para cambiarla de imprescindible a deseable">
+                        <QueEs $clave={t.imprescindible !== false}>
                           {t.imprescindible === false ? "deseable" : "imprescindible"}
+                        </QueEs>
+                        <Marcar type="button" role="switch"
+                                aria-checked={t.imprescindible !== false}
+                                aria-label="Imprescindible"
+                                $clave={t.imprescindible !== false}
+                                onClick={() => cambiarMarca(t)}
+                                title="Prendido es imprescindible, apagado es deseable">
+                          <i />
                         </Marcar>
                         {!t.entregada ? <Chico type="button" onClick={() => soltar(t)}>soltar</Chico> : null}
                         <Chico type="button" onClick={() => setEditando(t.id)}>editar</Chico>
