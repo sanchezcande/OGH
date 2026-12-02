@@ -938,8 +938,33 @@ function Login({ onEntro }) {
 // ——— Adentro ———
 
 function Adentro({ panel, refrescar, aviso, setAviso }) {
-  const { yo, gente, tareas, hoy, plantilla = [], postulaciones = [] } = panel;
+  const { yo, gente, tareas: delServidor, hoy, plantilla = [], postulaciones = [] } = panel;
   const coach = yo.rol === "coach";
+
+  // Tildar y cambiar de imprescindible a deseable se dibujan en el acto y NO recargan el panel.
+  // Antes cada clic eran dos viajes a la base (guardar y volver a leer todo) y desde su Mac eso
+  // son segundos: parecía que el tilde no agarraba. Ahora va un solo viaje, el de guardar, y la
+  // pantalla ya muestra el cambio. Si el guardado falla, vuelve atrás y se lo dice.
+  const [optimista, setOptimista] = React.useState({});
+  const tareas = React.useMemo(
+    () => delServidor.map((t) => (t.id in optimista ? { ...t, ...optimista[t.id] } : t)),
+    [delServidor, optimista]
+  );
+  // Cuando llega una lectura nueva del servidor, lo pintado a mano ya está adentro: se descarta.
+  React.useEffect(() => { setOptimista({}); }, [delServidor]);
+
+  async function cambiarYa(t, campos) {
+    setOptimista((o) => ({ ...o, [t.id]: { ...o[t.id], ...campos } }));
+    try {
+      await pedir("/api/acompanamiento/tarea", {
+        method: "PATCH", body: JSON.stringify({ id: t.id, ...campos }),
+      });
+      setAviso("");
+    } catch (e) {
+      setAviso(e.message);
+      setOptimista((o) => { const n = { ...o }; delete n[t.id]; return n; });
+    }
+  }
   const [elegido, setElegido] = React.useState(gente[0]?.id || null);
   // "Gente" son las tareas de cada uno; "El programa" es la plantilla, el esqueleto de ella.
   const [vista, setVista] = React.useState("gente");
@@ -959,7 +984,8 @@ function Adentro({ panel, refrescar, aviso, setAviso }) {
   const detalle = persona ? (
     <Detalle persona={persona} tareas={tareas.filter((t) => t.persona === persona.id)}
              postulaciones={postulaciones.filter((q) => q.persona === persona.id)}
-             hoy={hoy} coach={coach} refrescar={refrescar} setAviso={setAviso} />
+             hoy={hoy} coach={coach} refrescar={refrescar} setAviso={setAviso}
+             cambiarYa={cambiarYa} />
   ) : (
     <Vacio><strong>Todavía no hay nadie cargado</strong>Cuando Cande sume a alguien, aparece acá.</Vacio>
   );
@@ -1034,16 +1060,7 @@ function Adentro({ panel, refrescar, aviso, setAviso }) {
   );
 }
 
-function Detalle({ persona, tareas: delServidor, postulaciones, hoy, coach, refrescar, setAviso }) {
-  // El tilde se pinta en el acto. Antes esperaba el PATCH y el refresco entero del panel (dos
-  // viajes a la base), así que entre el clic y la tachadura pasaba casi un segundo y parecía que
-  // no había agarrado. Ahora se dibuja al tocarlo y el servidor confirma después; si falla, vuelve.
-  const [optimista, setOptimista] = React.useState({});
-  const tareas = React.useMemo(
-    () => delServidor.map((t) => (t.id in optimista ? { ...t, hecha: optimista[t.id] } : t)),
-    [delServidor, optimista]
-  );
-
+function Detalle({ persona, tareas, postulaciones, hoy, coach, refrescar, setAviso, cambiarYa }) {
   // El porcentaje mide lo imprescindible: es lo que ella pidió sí o sí. Lo deseable suma aparte,
   // así nadie llega al 100 por lo que "estaría bueno" sin haber hecho lo que había que hacer.
   const claves = tareas.filter((t) => t.imprescindible !== false);
@@ -1067,29 +1084,9 @@ function Detalle({ persona, tareas: delServidor, postulaciones, hoy, coach, refr
     refrescar();
   }
 
-  const olvidar = (id) =>
-    setOptimista((o) => { const n = { ...o }; delete n[id]; return n; });
+  const marcar = (t, hecha) => cambiarYa(t, { hecha });
 
-  async function marcar(t, hecha) {
-    setOptimista((o) => ({ ...o, [t.id]: hecha }));
-    try {
-      await pedir("/api/acompanamiento/tarea", {
-        method: "PATCH", body: JSON.stringify({ id: t.id, hecha }),
-      });
-      setAviso("");
-    } catch (e) {
-      setAviso(e.message);
-      olvidar(t.id);
-      return;
-    }
-    await refrescar();
-    olvidar(t.id);
-  }
-
-  const cambiarMarca = (t) => hacer(() => pedir("/api/acompanamiento/tarea", {
-    method: "PATCH",
-    body: JSON.stringify({ id: t.id, imprescindible: t.imprescindible === false }),
-  }));
+  const cambiarMarca = (t) => cambiarYa(t, { imprescindible: t.imprescindible === false });
 
   const borrar = (t) => hacer(() => pedir("/api/acompanamiento/tarea", {
     method: "DELETE", body: JSON.stringify({ id: t.id }),
