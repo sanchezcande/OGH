@@ -428,6 +428,45 @@ const Notas = styled.div`
   a { color: ${BURDEOS}; }
 `;
 
+// El detalle ya no va abajo de cada tarea: la lista se leía como un texto largo y no como una
+// lista. La tarea queda en la acción sola, con una marquita, y el detalle baja al pie de la semana.
+const Marca = styled.sup`
+  font-family: ${MONO};
+  font-size: 0.6rem;
+  font-weight: 600;
+  color: ${BURDEOS};
+  margin-left: 4px;
+  top: -0.45em;
+`;
+
+const Pie = styled.div`
+  grid-column: 1 / -1;
+  margin: 13px 0 0;
+  padding: 11px 0 0;
+  border-top: 1px solid ${LINEA};
+
+  p {
+    display: grid;
+    grid-template-columns: 17px minmax(0, 1fr);
+    gap: 7px;
+    margin: 0 0 7px;
+    color: ${SUAVE};
+    font-size: 0.84rem;
+    line-height: 1.5;
+    &:last-child { margin-bottom: 0; }
+  }
+  i {
+    font-family: ${MONO};
+    font-style: normal;
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: ${BURDEOS};
+    padding-top: 2px;
+  }
+  span { overflow-wrap: anywhere; white-space: pre-wrap; }
+  a { color: ${BURDEOS}; }
+`;
+
 const Area = styled.textarea`
   font: inherit;
   color: inherit;
@@ -720,7 +759,7 @@ function BotonModo() {
   const oscuro = tema === "oscuro";
   return (
     <Modo>
-      <span>Modo oscuro</span>
+      <span>{oscuro ? "Modo oscuro" : "Modo claro"}</span>
       <Pastilla type="button" role="switch" aria-checked={oscuro}
                 aria-label="Modo oscuro" onClick={cambiar}>
         <i />
@@ -983,6 +1022,8 @@ function Detalle({ persona, tareas, postulaciones, hoy, coach, refrescar, setAvi
       {semanasDe(persona).map((s) => {
         const dela = tareas.filter((t) => Number(t.semana) === s);
         const sinSoltar = dela.filter((t) => !t.entregada).length;
+        // Las que tienen detalle se numeran de 1 en adelante dentro de la semana, y el texto va al pie.
+        const conNota = dela.filter((t) => t.detalle);
         return (
           <Semana key={s}>
             <TituloSemana>
@@ -1006,7 +1047,10 @@ function Detalle({ persona, tareas, postulaciones, hoy, coach, refrescar, setAvi
                   <input type="checkbox" id={"t-" + t.id} checked={t.hecha}
                          aria-label={"Hecha: " + t.texto}
                          onChange={(e) => marcar(t, e.target.checked)} />
-                  <label htmlFor={"t-" + t.id}>{t.texto}</label>
+                  <label htmlFor={"t-" + t.id}>
+                    {t.texto}
+                    {t.detalle ? <Marca>{conNota.findIndex((x) => x.id === t.id) + 1}</Marca> : null}
+                  </label>
                   <Acciones>
                     {coach && !t.entregada ? <Chip>borrador</Chip> : null}
                     <Vence $ok={t.hecha && t.vence} $tarde={!t.hecha && t.vence && t.vence < hoy}>
@@ -1020,10 +1064,16 @@ function Detalle({ persona, tareas, postulaciones, hoy, coach, refrescar, setAvi
                       </>
                     ) : null}
                   </Acciones>
-                  {t.detalle ? <Notas>{t.detalle}</Notas> : null}
                 </Tarea>
               )
             )}
+            {conNota.length ? (
+              <Pie>
+                {conNota.map((t, i) => (
+                  <p key={t.id}><i>{i + 1}</i><span>{t.detalle}</span></p>
+                ))}
+              </Pie>
+            ) : null}
           </Semana>
         );
       })}
