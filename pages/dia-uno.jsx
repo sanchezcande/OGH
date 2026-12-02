@@ -3,7 +3,7 @@ import Head from "next/head";
 import styled, { createGlobalStyle } from "styled-components";
 
 import { useTrampa } from "../lib/trampaForm";
-import { cuantoFalta, diasSinRespuesta, loQueSigue } from "../lib/diaUnoProceso";
+import { cuantoFalta, diasSinRespuesta, loQueSigue, tareasComoLasVe } from "../lib/diaUnoProceso";
 
 // "Día uno": el panel del acompañamiento 1 a 1, las tareas de cada semana que marcan Cande y la
 // persona.
@@ -793,6 +793,33 @@ const Aviso = styled.div`
   margin-bottom: 18px;
 `;
 
+// El cartel de cuando ella está mirando el panel con los ojos del participante. Va arriba de todo
+// y en burdeos, porque la pantalla de abajo es igual a la de él: sin este cartel no se sabe dónde
+// estás parada. 02/12, Cande: "desde administrador, tengo que poder impersonar para ver la vista
+// de él, porque yo no puedo cambiar eso, les pertenece a ellos".
+const Espiando = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  background: ${BURDEOS_CLARO};
+  border: 1px solid ${BURDEOS};
+  border-radius: 10px;
+  padding: 11px 13px;
+  margin-bottom: 18px;
+
+  > p {
+    margin: 0;
+    font-family: ${MONO};
+    font-size: 0.8rem;
+    color: ${TINTA};
+
+    b { color: ${BURDEOS}; }
+    span { color: ${SUAVE}; }
+  }
+`;
+
 const Vacio = styled.div`
   color: ${SUAVE};
   padding: 26px 4px;
@@ -1127,6 +1154,12 @@ function Adentro({ panel, refrescar, aviso, setAviso }) {
   const [elegido, setElegido] = React.useState(gente[0]?.id || null);
   // "Gente" son las tareas de cada uno; "El programa" es la plantilla, el esqueleto de ella.
   const [vista, setVista] = React.useState("gente");
+  // Mirar el panel como lo ve el participante. No es un modo de edición: es la MISMA pantalla que
+  // ve él, de solo lectura. 02/12, Cande: "tengo que poder impersonar para ver la vista de él,
+  // porque yo no puedo cambiar eso, les pertenece a ellos". Lo que tilda él es suyo.
+  const [espiando, setEspiando] = React.useState(false);
+  // Cambiar de persona apaga el espejo: no se mira a uno con los ojos del otro.
+  React.useEffect(() => { setEspiando(false); }, [elegido]);
 
   // Si la persona elegida ya no está en la lista (la borró, o es la primera carga), se cae a la primera.
   React.useEffect(() => {
@@ -1140,15 +1173,25 @@ function Adentro({ panel, refrescar, aviso, setAviso }) {
     window.location.reload();
   }
 
+  // Espiando, el panel es el de él: los borradores no existen (todavía no se los dio) y no hay un
+  // solo botón de ella. Lo de las tareas se filtra acá y no en Detalle, así la pantalla recibe
+  // exactamente los mismos datos que recibiría él.
+  const suyas = persona ? tareasComoLasVe(tareas, persona.id, espiando) : [];
   const detalle = persona ? (
-    <Detalle persona={persona} tareas={tareas.filter((t) => t.persona === persona.id)}
+    <Detalle persona={persona} tareas={suyas}
              postulaciones={postulaciones.filter((q) => q.persona === persona.id)}
              instancias={instancias}
-             hoy={hoy} coach={coach} refrescar={refrescar} setAviso={setAviso}
+             hoy={hoy} coach={coach && !espiando} soloMirar={espiando}
+             verComoEl={coach && !espiando ? () => setEspiando(true) : null}
+             refrescar={refrescar} setAviso={setAviso}
              cambiarYa={cambiarYa} />
   ) : (
     <Vacio><strong>Todavía no hay nadie cargado</strong>Cuando Cande sume a alguien, aparece acá.</Vacio>
   );
+
+  // Espiando se dibuja la pantalla de él: su saludo, su cartel de los 5 lugares y nada de ella.
+  const comoEl = !coach || espiando;
+  const nombreDeQuienMira = espiando && persona ? persona.nombre : yo.nombre;
 
   return (
     <>
@@ -1156,15 +1199,15 @@ function Adentro({ panel, refrescar, aviso, setAviso }) {
         <div>
           <Titulo>Día uno</Titulo>
           <Bajada style={{ margin: "4px 0 0" }}>
-            {coach
-              ? "Las tareas de cada persona, semana por semana. Lo que marque cualquiera de los dos lo ve el otro."
-              : `Hola, ${yo.nombre.split(" ")[0]}. Cada cosa que tildás acá te acerca a tu día uno.`}
+            {comoEl
+              ? `Hola, ${nombreDeQuienMira.split(" ")[0]}. Cada cosa que tildás acá te acerca a tu día uno.`
+              : "Las tareas de cada persona, semana por semana. Lo que marque cualquiera de los dos lo ve el otro."}
           </Bajada>
           {/* "Lo veo yo del otro lado" SALIÓ el 01/12, y no vuelve: "esta frase pedorra que no dice
               nada". Ya lo sabe quien está adentro. */}
           {/* Lo único que les dice que hay alguien más adentro, sin mostrarles nada del otro. El
               título no da pertenencia; esto sí. */}
-          {coach ? null : <Bajada style={{ margin: "6px 0 0", fontSize: ".84rem" }}>Sos uno de los 5 lugares de este mes.</Bajada>}
+          {comoEl ? <Bajada style={{ margin: "6px 0 0", fontSize: ".84rem" }}>Sos uno de los 5 lugares de este mes.</Bajada> : null}
         </div>
         <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
           <BotonModo />
@@ -1172,8 +1215,17 @@ function Adentro({ panel, refrescar, aviso, setAviso }) {
         </div>
       </Cabeza>
       <div style={{ height: 22 }} />
+      {espiando && persona ? (
+        <Espiando role="status">
+          <p>
+            Estás viendo el panel como lo ve <b>{persona.nombre}</b>.{" "}
+            <span>Mirás y no tocás: los tildes son suyos.</span>
+          </p>
+          <BotonFino type="button" onClick={() => setEspiando(false)}>Volver a mi vista</BotonFino>
+        </Espiando>
+      ) : null}
       {aviso ? <Aviso role="alert">{aviso}</Aviso> : null}
-      {coach ? (
+      {coach && !espiando ? (
         <Grilla>
           <Panel as="aside">
             <Pestanas>
@@ -1220,7 +1272,7 @@ function Adentro({ panel, refrescar, aviso, setAviso }) {
   );
 }
 
-function Detalle({ persona, tareas, postulaciones, instancias, hoy, coach, refrescar, setAviso, cambiarYa }) {
+function Detalle({ persona, tareas, postulaciones, instancias, hoy, coach, soloMirar, verComoEl, refrescar, setAviso, cambiarYa }) {
   // El porcentaje mide lo imprescindible: es lo que ella pidió sí o sí. Lo deseable suma aparte,
   // así nadie llega al 100 por lo que "estaría bueno" sin haber hecho lo que había que hacer.
   const claves = tareas.filter((t) => t.imprescindible !== false);
@@ -1234,7 +1286,22 @@ function Detalle({ persona, tareas, postulaciones, instancias, hoy, coach, refre
   );
   const [editando, setEditando] = React.useState(null);
 
+  // TODA escritura de esta pantalla pasa por acá o por marcar(). Mirando como él no se guarda nada:
+  // el tilde es de él y la API, que la llama ella, se lo dejaría cambiar. El freno va en este
+  // único lugar a propósito, así una pantalla nueva de abajo no se olvida de ponerlo.
+  // repintar() fuerza un dibujo nuevo después de negar un cambio. Sin eso, un select o una fecha
+  // que ella toca estando en la vista de él se quedan mostrando el valor nuevo: React no vuelve a
+  // dibujar si no cambió ningún estado, así que el control queda mintiendo. Con el dibujo nuevo,
+  // React restaura el valor del servidor. El checkbox además frena el clic antes de tildarse.
+  const [, repintar] = React.useReducer((n) => n + 1, 0);
+  const noPuedo = () => {
+    setAviso("Estás mirando como " + persona.nombre.split(" ")[0] +
+      ". Esto lo marca él: volvé a tu vista para cambiar algo.");
+    repintar();
+  };
+
   async function hacer(fn) {
+    if (soloMirar) return noPuedo();
     try {
       await fn();
       setAviso("");
@@ -1244,9 +1311,9 @@ function Detalle({ persona, tareas, postulaciones, instancias, hoy, coach, refre
     refrescar();
   }
 
-  const marcar = (t, hecha) => cambiarYa(t, { hecha });
+  const marcar = (t, hecha) => (soloMirar ? noPuedo() : cambiarYa(t, { hecha }));
 
-  const cambiarMarca = (t) => cambiarYa(t, { imprescindible: t.imprescindible === false });
+  const cambiarMarca = (t) => (soloMirar ? noPuedo() : cambiarYa(t, { imprescindible: t.imprescindible === false }));
 
   const borrar = (t) => hacer(() => pedir("/api/acompanamiento/tarea", {
     method: "DELETE", body: JSON.stringify({ id: t.id }),
@@ -1269,6 +1336,15 @@ function Detalle({ persona, tareas, postulaciones, instancias, hoy, coach, refre
           <Meta>
             {dia ? "día " + dia + " · " : ""}
             {semanaDeHoy} de {semanasDe(persona).length} semanas
+            {verComoEl ? (
+              <>
+                {" · "}
+                <Chico type="button" onClick={verComoEl}
+                       style={{ padding: 0, textDecoration: "underline" }}>
+                  ver su panel
+                </Chico>
+              </>
+            ) : null}
           </Meta>
         </div>
         <Numero>{pct}<i>%</i></Numero>
@@ -1314,6 +1390,7 @@ function Detalle({ persona, tareas, postulaciones, instancias, hoy, coach, refre
                 <Tarea $lista={t.hecha} $borrador={coach && !t.entregada}>
                   <input type="checkbox" id={"t-" + t.id} checked={t.hecha}
                          aria-label={"Hecha: " + t.texto}
+                         onClick={soloMirar ? (e) => { e.preventDefault(); noPuedo(); } : undefined}
                          onChange={(e) => marcar(t, e.target.checked)} />
                   <label htmlFor={"t-" + t.id}>
                     {t.texto}

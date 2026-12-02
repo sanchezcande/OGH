@@ -13,7 +13,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-const { cuantoFalta, diasSinRespuesta, loQueSigue } = await import("../lib/diaUnoProceso.js");
+const { cuantoFalta, diasSinRespuesta, loQueSigue, tareasComoLasVe } =
+  await import("../lib/diaUnoProceso.js");
 
 const HOY = "2026-12-02";
 
@@ -96,4 +97,35 @@ test("sin fecha o sin postulación no cuenta nada", () => {
   assert.equal(diasSinRespuesta(null, HOY), 0);
   assert.equal(diasSinRespuesta({ estado: "Postulado", fecha: null }, HOY), 0);
   assert.equal(diasSinRespuesta({ estado: "Postulado", fecha: "2026-11-20" }, null), 0);
+});
+
+// ——— tareasComoLasVe: ella mirando el panel con los ojos del participante ———
+
+const TAREAS = [
+  { id: "a", persona: "p-hernan", texto: "Corregir el CV", entregada: true },
+  { id: "b", persona: "p-hernan", texto: "Tres postulaciones mas", entregada: false },
+  { id: "c", persona: "p-andres", texto: "La del otro", entregada: true },
+];
+
+test("en su propio panel ella ve todo, borradores incluidos", () => {
+  const vistas = tareasComoLasVe(TAREAS, "p-hernan", false);
+  assert.deepEqual(vistas.map((t) => t.id), ["a", "b"]);
+});
+
+test("mirando como el, un borrador NO aparece", () => {
+  // Si apareciera, ella estaria mirando una pantalla que el no tiene: todavia no se lo dio.
+  const vistas = tareasComoLasVe(TAREAS, "p-hernan", true);
+  assert.deepEqual(vistas.map((t) => t.id), ["a"]);
+});
+
+test("nunca se cuela una tarea de otra persona", () => {
+  for (const comoEl of [true, false]) {
+    const vistas = tareasComoLasVe(TAREAS, "p-hernan", comoEl);
+    assert.ok(vistas.every((t) => t.persona === "p-hernan"), "comoEl=" + comoEl);
+  }
+});
+
+test("sin tareas no explota", () => {
+  assert.deepEqual(tareasComoLasVe(undefined, "p-hernan", true), []);
+  assert.deepEqual(tareasComoLasVe([], "p-hernan", false), []);
 });
