@@ -243,6 +243,16 @@ const BLOQUES = [
     mas: [],
   },
   {
+    // 03/12/2026: una dev en los DMs de esta semana ("entendí que trabajan principalmente con
+    // perfiles senior, es así? estoy buscando mi primera oportunidad, no quisiera hacerles perder
+    // el tiempo"), y otros dos buscando su primera experiencia. Sale de seniority, experiencia y
+    // fluidoPorNivel en red_devs, y de DATOS "La lista". No dice qué seniority piden las empresas.
+    id: "solo-seniors",
+    q: "Trabajan solo con perfiles senior o sirve si busco mi primer trabajo",
+    r: `No hace falta ser senior para anotarte, y no me hacés perder el tiempo. De los ${nro(DATOS.n)} que se anotaron en la red, ${nro((DATOS.seniority.find((s) => s.que === "Junior") || {}).n || 0)} son junior y ${nro((DATOS.experiencia.find((e) => e.que === "Menos de 2") || {}).n || 0)} tienen menos de dos años de experiencia. Anotarte es gratis y lleva tres minutos, pero no es postularte a un puesto ni te garantiza nada: es estar en el lugar donde busco cuando me entra un proyecto. Entre los junior, lo que más separa es el inglés: solo el ${coma(flu("Junior").pct)}% lo tiene fluido. Y lo otro que podés tener listo hoy es una sola cosa terminada que yo pueda abrir.`,
+    mas: [],
+  },
+  {
     id: "quien-soy",
     q: "Quién escribe esto",
     r: "Candelaria Sanchez, founder de OpenGateHub. Entrevisto y selecciono developers de Latinoamérica para empresas que contratan en remoto, y los perfiles los miro yo, de a uno, sin filtros automáticos. Lo que voy viendo en cada CV lo cuento en Instagram, @candelaria.sanchezg.",
