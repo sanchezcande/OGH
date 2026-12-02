@@ -152,7 +152,10 @@ function baseDelPanel({ sesion = HUELLA_ANDY, quien = "p-andy", rol = "participa
     if (t.includes("FROM acomp_personas WHERE rol <> 'coach'")) {
       return { rows: personas.filter((x) => x.rol !== "coach") };
     }
-    if (t.includes("FROM acomp_personas WHERE id =")) {
+    // Ojo: con startsWith("SELECT"), no includes. Los INSERT nuevos nombran acomp_personas en su
+    // WHERE (la existencia se pregunta adentro del INSERT, para no gastar un viaje a Neon) y caían
+    // acá, devolviendo cero filas: el alta contestaba 403 sin que nadie tocara los permisos.
+    if (t.startsWith("SELECT") && t.includes("FROM acomp_personas WHERE id =")) {
       return { rows: personas.filter((x) => x.id === p[0]) };
     }
     if (t.includes("FROM acomp_tareas") && t.includes("persona = ANY")) {
@@ -188,7 +191,19 @@ function baseDelPanel({ sesion = HUELLA_ANDY, quien = "p-andy", rol = "participa
       return { rows: personas.some((x) => x.id === p[0]) ? [{ "?column?": 1 }] : [] };
     }
     if (t.startsWith("INSERT INTO acomp_postulaciones")) {
+      // Sin persona no inserta: el WHERE EXISTS del SQL de verdad.
+      if (!personas.some((x) => x.id === p[1])) return { rows: [] };
       return { rows: [{ id: "q-nueva", persona: p[1], empresa: p[2], estado: p[6], fecha: p[5] }] };
+    }
+    if (t.startsWith("INSERT INTO acomp_tareas")) {
+      // Params: id, semana pedida, texto, detalle, vence, persona.
+      if (!personas.some((x) => x.id === p[5])) return { rows: [] };
+      return {
+        rows: [{
+          id: "t-nueva", persona: p[5], semana: p[1], texto: p[2], detalle: p[3],
+          hecha: false, entregada: false, imprescindible: true, vence: p[4], hechaEl: null,
+        }],
+      };
     }
     if (t.startsWith("UPDATE acomp_postulaciones")) {
       return { rows: [{ id: p[p.length - 1], estado: "Entrevista" }] };
@@ -459,4 +474,24 @@ test("crear y borrar tareas es solo de Cande", async () => {
   const borrando = respuesta();
   await tarea(pedido({ method: "DELETE", headers: { cookie: "ogh_acomp=" + COOKIE_ANDY }, body: { id: "a1a" } }), borrando);
   assert.equal(borrando.codigo, 403);
+});
+
+// La existencia de la persona dejó de ser un SELECT aparte y vive adentro del INSERT, para ahorrar
+// un viaje a Neon. Si el WHERE se escribiera mal, el alta pasaría a inventar filas colgadas.
+test("no se carga nada a una persona que no existe", async () => {
+  baseDelPanel({ quien: "p-cande", rol: "coach" });
+
+  const suelta = respuesta();
+  await tarea(pedido({
+    headers: { cookie: "ogh_acomp=" + COOKIE_ANDY },
+    body: { persona: "p-fantasma", texto: "Algo" },
+  }), suelta);
+  assert.equal(suelta.codigo, 403, "una tarea a nadie no se guarda");
+
+  const planilla = respuesta();
+  await postulacion(pedido({
+    headers: { cookie: "ogh_acomp=" + COOKIE_ANDY },
+    body: { persona: "p-fantasma", empresa: "Otra" },
+  }), planilla);
+  assert.equal(planilla.codigo, 403, "una postulación a nadie tampoco");
 });

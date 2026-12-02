@@ -1134,12 +1134,41 @@ function Adentro({ panel, refrescar, aviso, setAviso }) {
   // son segundos: parecía que el tilde no agarraba. Ahora va un solo viaje, el de guardar, y la
   // pantalla ya muestra el cambio. Si el guardado falla, vuelve atrás y se lo dice.
   const [optimista, setOptimista] = React.useState({});
-  const tareas = React.useMemo(
-    () => delServidor.map((t) => (t.id in optimista ? { ...t, ...optimista[t.id] } : t)),
-    [delServidor, optimista]
-  );
+  // Lo recién agregado se pinta en el acto, igual que el tilde. El panel entero tarda cerca de un
+  // segundo en volver de Neon, y hasta entonces la pantalla no mostraba la tarea ni la postulación
+  // nueva: el formulario se vaciaba y parecía que el botón no había agarrado. 02/12, Cande:
+  // "acabo de sumar un trabajo al de Tomás y no aparece enseguida".
+  const [recien, setRecien] = React.useState({ tareas: [], postulaciones: [] });
+  // sumar(que, fila) pinta una fila que todavía no está en el servidor. Con `enLugarDe` reemplaza
+  // la provisional por la de verdad cuando el servidor contesta, y con fila null la saca si el
+  // guardado falló. Desde Bali el POST tarda uno o dos segundos: sin esto el formulario se vacía y
+  // no pasa nada, que es lo que ella vio.
+  const sumar = React.useCallback((que, fila, enLugarDe) => {
+    setRecien((r) => {
+      const sin = enLugarDe ? r[que].filter((x) => x.id !== enLugarDe) : r[que];
+      return { ...r, [que]: fila ? [...sin, fila] : sin };
+    });
+  }, []);
+
+  const tareas = React.useMemo(() => {
+    const vivas = delServidor.map((t) => (t.id in optimista ? { ...t, ...optimista[t.id] } : t));
+    const faltan = recien.tareas.filter((n) => !vivas.some((t) => t.id === n.id));
+    return [...vivas, ...faltan].sort(
+      (a, b) => Number(a.semana) - Number(b.semana) || (a.vence || "9").localeCompare(b.vence || "9")
+    );
+  }, [delServidor, optimista, recien.tareas]);
+
+  // Mismo orden que trae el servidor: la más nueva arriba, y sin fecha al final.
+  const postus = React.useMemo(() => {
+    const faltan = recien.postulaciones.filter((n) => !postulaciones.some((q) => q.id === n.id));
+    return [...postulaciones, ...faltan].sort(
+      (a, b) => (b.fecha || "").localeCompare(a.fecha || "")
+    );
+  }, [postulaciones, recien.postulaciones]);
+
   // Cuando llega una lectura nueva del servidor, lo pintado a mano ya está adentro: se descarta.
   React.useEffect(() => { setOptimista({}); }, [delServidor]);
+  React.useEffect(() => { setRecien({ tareas: [], postulaciones: [] }); }, [delServidor, postulaciones]);
 
   async function cambiarYa(t, campos) {
     setOptimista((o) => ({ ...o, [t.id]: { ...o[t.id], ...campos } }));
@@ -1181,12 +1210,12 @@ function Adentro({ panel, refrescar, aviso, setAviso }) {
   const suyas = persona ? tareasComoLasVe(tareas, persona.id, espiando) : [];
   const detalle = persona ? (
     <Detalle persona={persona} tareas={suyas}
-             postulaciones={postulaciones.filter((q) => q.persona === persona.id)}
+             postulaciones={postus.filter((q) => q.persona === persona.id)}
              instancias={instancias}
              hoy={hoy} coach={coach && !espiando} soloMirar={espiando}
              verComoEl={coach && !espiando ? () => setEspiando(true) : null}
              refrescar={refrescar} setAviso={setAviso}
-             cambiarYa={cambiarYa} />
+             cambiarYa={cambiarYa} sumar={sumar} />
   ) : (
     <Vacio><strong>Todavía no hay nadie cargado</strong>Cuando Cande sume a alguien, aparece acá.</Vacio>
   );
@@ -1274,7 +1303,7 @@ function Adentro({ panel, refrescar, aviso, setAviso }) {
   );
 }
 
-function Detalle({ persona, tareas, postulaciones, instancias, hoy, coach, soloMirar, verComoEl, refrescar, setAviso, cambiarYa }) {
+function Detalle({ persona, tareas, postulaciones, instancias, hoy, coach, soloMirar, verComoEl, refrescar, setAviso, cambiarYa, sumar }) {
   // El porcentaje mide lo imprescindible: es lo que ella pidió sí o sí. Lo deseable suma aparte,
   // así nadie llega al 100 por lo que "estaría bueno" sin haber hecho lo que había que hacer.
   const claves = tareas.filter((t) => t.imprescindible !== false);
@@ -1437,10 +1466,10 @@ function Detalle({ persona, tareas, postulaciones, instancias, hoy, coach, soloM
         );
       })}
 
-      {coach ? <Agregar persona={persona} hacer={hacer} /> : null}
+      {coach ? <Agregar persona={persona} hacer={hacer} sumar={sumar} /> : null}
 
       <ListaPostulaciones persona={persona} postulaciones={postulaciones} instancias={instancias}
-                          coach={coach} hacer={hacer} hoy={hoy} />
+                          coach={coach} hacer={hacer} hoy={hoy} sumar={sumar} />
 
       <Acuerdo>
         <Rotulo>El acuerdo</Rotulo>
@@ -1456,7 +1485,7 @@ function Detalle({ persona, tareas, postulaciones, instancias, hoy, coach, soloM
 }
 
 // La tarea nueva nace en borrador: ella arma la semana entera y la suelta después de la sesión.
-function Agregar({ persona, hacer }) {
+function Agregar({ persona, hacer, sumar }) {
   const [texto, setTexto] = React.useState("");
   const [vence, setVence] = React.useState("");
   const [semana, setSemana] = React.useState(1);
@@ -1464,10 +1493,27 @@ function Agregar({ persona, hacer }) {
   function mandar(e) {
     e.preventDefault();
     if (!texto.trim()) return;
-    hacer(() => pedir("/api/acompanamiento/tarea", {
-      method: "POST",
-      body: JSON.stringify({ persona: persona.id, texto, vence, semana }),
-    }));
+    // Se pinta ANTES de mandarla: el viaje a la base tarda uno o dos segundos y la tarea tiene que
+    // estar en la lista apenas toca Agregar. Cuando el servidor contesta, la provisional se cambia
+    // por la de verdad (que ya trae su id); si falla, se saca y el error se lo dice el aviso.
+    const provisional = {
+      id: "nueva-" + Date.now(), persona: persona.id, semana: Number(semana) || 1,
+      texto: texto.trim(), detalle: null, hecha: false, entregada: false,
+      imprescindible: true, vence: vence || null, hechaEl: null,
+    };
+    sumar?.("tareas", provisional);
+    hacer(async () => {
+      try {
+        const r = await pedir("/api/acompanamiento/tarea", {
+          method: "POST",
+          body: JSON.stringify({ persona: persona.id, texto, vence, semana }),
+        });
+        sumar?.("tareas", r?.tarea, provisional.id);
+      } catch (e) {
+        sumar?.("tareas", null, provisional.id);
+        throw e;
+      }
+    });
     setTexto("");
     setVence("");
   }
@@ -1672,7 +1718,7 @@ const ESTADOS = ["Postulado", "Me contestaron", "Entrevista", "Oferta", "No"];
 // lib/acompanamiento.js; si cambiás una, cambiá la otra.
 const INSTANCIAS = ["RRHH", "Técnica", "Oferta"];
 
-function ListaPostulaciones({ persona, postulaciones, instancias = [], coach, hacer, hoy }) {
+function ListaPostulaciones({ persona, postulaciones, instancias = [], coach, hacer, hoy, sumar }) {
   const [abierto, setAbierto] = React.useState(null);
   const empezo = postulaciones.map((q) => q.fecha).filter(Boolean).sort()[0];
   const vivas = postulaciones.filter((q) => q.estado !== "No").length;
@@ -1751,7 +1797,7 @@ function ListaPostulaciones({ persona, postulaciones, instancias = [], coach, ha
         );
       })}
 
-      <AgregarPostulacion persona={persona} hacer={hacer} />
+      <AgregarPostulacion persona={persona} hacer={hacer} sumar={sumar} hoy={hoy} />
     </Planilla>
   );
 }
@@ -1859,7 +1905,7 @@ function SumarInstancia({ postulacion, hacer, cerrar }) {
   );
 }
 
-function AgregarPostulacion({ persona, hacer }) {
+function AgregarPostulacion({ persona, hacer, sumar, hoy }) {
   const [empresa, setEmpresa] = React.useState("");
   const [puesto, setPuesto] = React.useState("");
   const [link, setLink] = React.useState("");
@@ -1868,10 +1914,24 @@ function AgregarPostulacion({ persona, hacer }) {
   function mandar(e) {
     e.preventDefault();
     if (!empresa.trim()) return;
-    hacer(() => pedir("/api/acompanamiento/postulacion", {
-      method: "POST",
-      body: JSON.stringify({ persona: persona.id, empresa, puesto, link, fecha }),
-    }));
+    const provisional = {
+      id: "nueva-" + Date.now(), persona: persona.id, empresa: empresa.trim(),
+      puesto: puesto.trim() || null, link: link.trim() || null,
+      estado: ESTADOS[0], nota: null, fecha: fecha || hoy,
+    };
+    sumar?.("postulaciones", provisional);
+    hacer(async () => {
+      try {
+        const r = await pedir("/api/acompanamiento/postulacion", {
+          method: "POST",
+          body: JSON.stringify({ persona: persona.id, empresa, puesto, link, fecha }),
+        });
+        sumar?.("postulaciones", r?.postulacion, provisional.id);
+      } catch (e) {
+        sumar?.("postulaciones", null, provisional.id);
+        throw e;
+      }
+    });
     setEmpresa("");
     setPuesto("");
     setLink("");
