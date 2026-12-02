@@ -928,17 +928,16 @@ export function diaDelCamino(inicio, hoy) {
  * postulación no tiene próximo paso y alguien se tiene que mover.
  */
 /**
- * Cuántos días faltan para una fecha, o cuántos pasaron. En palabras, porque un número suelto no
- * dice de qué lado está. Cande, 02/12: "de última que haga la cuenta, faltan x días me gusta".
+ * Cuántos días faltan para una fecha. Solo hacia adelante: lo que ya pasó no se cuenta, muestra la
+ * fecha y listo. Cande, 02/12: "te dije solo faltan x días, no pongas fue hace x días".
  */
 export function cuantoFalta(cuando, hoy) {
   if (!cuando || !hoy) return "";
   const d = Math.round((Date.parse(cuando) - Date.parse(hoy)) / 86400000);
+  if (d < 0) return "";
   if (d === 0) return "es hoy";
   if (d === 1) return "falta 1 día";
-  if (d > 1) return `faltan ${d} días`;
-  if (d === -1) return "fue ayer";
-  return `hace ${-d} días`;
+  return `faltan ${d} días`;
 }
 
 export function loQueSigue(lista, hoy) {
@@ -1674,8 +1673,8 @@ function ListaPostulaciones({ persona, postulaciones, instancias = [], coach, ha
                 </Chico>
                 {sigue ? (
                 <QueSigue>
-                  {"  ·  sigue: " + sigue.que + ", " + cuantoFalta(sigue.cuando, hoy) +
-                   " (" + diaMes(sigue.cuando) + ")"}
+                  {"  ·  sigue: " + sigue.que + ", " +
+                   (cuantoFalta(sigue.cuando, hoy) || "el " + diaMes(sigue.cuando))}
                 </QueSigue>
               ) : null}
               </Notas>
