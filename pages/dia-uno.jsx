@@ -480,21 +480,20 @@ const SiSobra = styled.div`
   color: ${SUAVE};
 `;
 
-// El interruptor de cada tarea, solo para ella: imprescindible o deseable.
+// El interruptor de cada tarea, solo para ella: imprescindible o deseable. Lo normal es que una
+// tarea sea imprescindible, así que esa va callada como "editar" y la que canta es la deseable,
+// que son pocas. Una pastilla burdeos en cada renglón era ruido.
 const Marcar = styled.button`
-  font-family: ${MONO};
-  font-size: 0.6rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  font-weight: 600;
-  border-radius: 99px;
-  padding: 2px 8px;
+  font: inherit;
+  font-size: 0.78rem;
+  border: 0;
+  background: none;
+  padding: 2px 4px;
   cursor: pointer;
   white-space: nowrap;
-  border: 1px solid ${(p) => (p.$clave ? "transparent" : LINEA)};
-  background: ${(p) => (p.$clave ? BURDEOS_CLARO : "transparent")};
-  color: ${(p) => (p.$clave ? BURDEOS : SUAVE)};
-  &:hover { border-color: ${BURDEOS}; color: ${BURDEOS}; }
+  color: ${(p) => (p.$clave ? SUAVE : BURDEOS)};
+  font-weight: ${(p) => (p.$clave ? 400 : 600)};
+  &:hover { color: ${BURDEOS}; }
 `;
 
 const Area = styled.textarea`
