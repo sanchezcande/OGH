@@ -597,7 +597,7 @@ const FilaPost = styled.div`
   /* La que ya dijo que no se apaga: queda para la cuenta, no para la vista. */
   opacity: ${(p) => (p.$cerrada ? 0.52 : 1)};
   display: grid;
-  grid-template-columns: 1fr 108px 92px auto;
+  grid-template-columns: 1fr 140px 92px auto;
   gap: 8px;
   align-items: baseline;
   padding: 9px 0;
@@ -637,7 +637,7 @@ const Estado = styled.select`
   border: 1px solid ${(p) => (p.$e === "Entrevista" || p.$e === "Oferta" ? "transparent" : LINEA)};
   border-radius: 99px;
   padding: 3px 8px;
-  max-width: 100%;
+  width: 100%;
 `;
 
 // El embudo: cuántas hay en cada paso. Es lo primero que mira ella en la sesión y lo que le
