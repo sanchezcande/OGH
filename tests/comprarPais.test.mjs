@@ -118,9 +118,16 @@ test("la pagina no se indexa y el precio en pesos sale de la misma variable que 
   assert.match(src, /name="robots" content="noindex"/);
   // Si el precio de la página y el del checkout salieran de variables distintas, un día muestran
   // números distintos y la persona se entera en el checkout.
-  assert.match(src, /process\.env\.MP_PRECIO_ARS \|\| 39750/);
+  //
+  // Lo que se compara es un archivo contra el otro, NO contra un número escrito acá: el precio en
+  // pesos se recalcula con el dólar del día cada vez (pasó a 43.990 el 01/12) y un número fijo en
+  // el test se rompe en cada cambio sin que haya nada roto. Lo que no puede cambiar es que los dos
+  // salgan de la misma variable y con el mismo valor por defecto.
   const pesos = readFileSync(new URL("../pages/api/pagar-pesos.js", import.meta.url), "utf8");
-  assert.match(pesos, /process\.env\.MP_PRECIO_ARS \|\| 39750/);
+  const defecto = (texto) => texto.match(/process\.env\.MP_PRECIO_ARS \|\| (\d+)/)?.[1];
+  assert.ok(defecto(src), "la página tiene que leer MP_PRECIO_ARS con un valor por defecto");
+  assert.equal(defecto(src), defecto(pesos),
+    "la página y el checkout tienen que mostrar y cobrar el mismo precio");
 });
 
 test("el desplegable no tiene paises repetidos ni codigos repetidos", () => {

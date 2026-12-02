@@ -3,6 +3,7 @@ import Head from "next/head";
 import styled, { createGlobalStyle } from "styled-components";
 
 import { useTrampa } from "../lib/trampaForm";
+import { cuantoFalta, diasSinRespuesta, loQueSigue } from "../lib/diaUnoProceso";
 
 // "Día uno": el panel del acompañamiento 1 a 1, las tareas de cada semana que marcan Cande y la
 // persona.
@@ -927,30 +928,6 @@ export function diaDelCamino(inicio, hoy) {
  * como la fecha que pasó". Devuelve null si no hay nada agendado, que también es información: esa
  * postulación no tiene próximo paso y alguien se tiene que mover.
  */
-/**
- * Cuántos días faltan para una fecha. Solo hacia adelante: lo que ya pasó no se cuenta, muestra la
- * fecha y listo. Cande, 02/12: "te dije solo faltan x días, no pongas fue hace x días".
- */
-export function cuantoFalta(cuando, hoy) {
-  if (!cuando || !hoy) return "";
-  const d = Math.round((Date.parse(cuando) - Date.parse(hoy)) / 86400000);
-  if (d < 0) return "";
-  if (d === 0) return "es hoy";
-  if (d === 1) return "falta 1 día";
-  return `faltan ${d} días`;
-}
-
-export function loQueSigue(lista, hoy) {
-  const porVenir = (lista || []).filter((i) => i.cuando && (!hoy || i.cuando >= hoy));
-  if (!porVenir.length) return null;
-  return porVenir.reduce((a, b) => (a.cuando <= b.cuando ? a : b));
-}
-
-export function diasSinRespuesta(q, hoy) {
-  if (!q || q.estado !== "Postulado" || !q.fecha || !hoy) return 0;
-  const d = Math.floor((Date.parse(hoy) - Date.parse(q.fecha)) / 86400000);
-  return d >= 10 ? d : 0;
-}
 
 export function fraseDeAvance(hechas, total, pct) {
   if (!total) return "Todavía no hay tareas cargadas.";
