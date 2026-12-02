@@ -1,11 +1,14 @@
 // Las instancias de una postulación: la línea de tiempo del proceso.
 //
-// 02/12, Cande: "que se pueda poner la fecha en la cual se programa el siguiente paso y qué es y la
-// fecha en la cual pasó, y la fecha de inicio". El estado de la postulación dice DÓNDE está; esto
-// dice QUÉ pasó y QUÉ viene, con fecha. La fecha de inicio es la de la postulación, que ya estaba.
+// 02/12, Cande: "que se pueda poner la fecha en la cual se programa el siguiente paso y qué es". El
+// estado de la postulación dice DÓNDE está; esto dice qué pasó y qué viene, con fecha. La fecha de
+// inicio es la de la postulación, que ya estaba.
 //
-// `cuando` y `pasoEl` se pueden vaciar mandando "" o null: una entrevista se cae y hay que
-// desagendarla. Por eso van tal cual al lib, que distingue "no lo toques" (undefined) de "vacialo".
+// UNA SOLA fecha por instancia, no dos: "inmediatamente pasa la fecha ya queda como la fecha que
+// pasó". Lo que está de hoy en adelante es agenda; lo que quedó atrás, pasó.
+//
+// `cuando` se puede vaciar mandando "" o null: una entrevista se cae y hay que desagendarla. Va tal
+// cual al lib, que distingue "no lo toques" (undefined) de "vacialo".
 import {
   borrarInstancia, crearInstancia, editarInstancia, hayBase, quienEs, tokenDeCookie,
 } from "../../../lib/acompanamiento";
@@ -28,7 +31,6 @@ export default async function handler(req, res) {
   const datos = {
     que: typeof b.que === "string" ? b.que.trim().slice(0, 60) : undefined,
     cuando: b.cuando,
-    pasoEl: b.pasoEl,
   };
   const noEsTuyo = { error: "Esa postulación no es tuya." };
 

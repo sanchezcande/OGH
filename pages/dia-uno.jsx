@@ -656,12 +656,12 @@ const Linea = styled.div`
 
 const Instancia = styled.div`
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  grid-template-columns: minmax(0, 1fr) 68px 128px auto;
   gap: 8px;
-  align-items: end;
+  align-items: center;
   margin-bottom: 8px;
 
-  /* El nombre de la instancia. Lo que ya pasó se ve firme; lo que falta, más suave. */
+  /* Lo que ya pasó se lee firme; lo que todavía falta, más suave: es agenda, no historia. */
   > b {
     font-size: 0.82rem;
     font-weight: ${(p) => (p.$paso ? 600 : 500)};
@@ -673,6 +673,17 @@ const Instancia = styled.div`
     grid-template-columns: minmax(0, 1fr) auto;
     > b { grid-column: 1 / -1; }
   }
+`;
+
+// "Pasó" o "Falta", al lado de la fecha. No es un campo: lo decide la fecha sola. Cande, 02/12:
+// "inmediatamente pasa la fecha ya queda como la fecha que pasó".
+const Cuando = styled.span`
+  font-family: ${MONO};
+  font-size: 0.62rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  text-align: right;
+  color: ${(p) => (p.$paso ? OK : BURDEOS)};
 `;
 
 // Las dos fechas de una instancia. La de "cuándo" se escribe; la de "pasó" también, y vacía quiere
@@ -688,16 +699,6 @@ const Fecha = styled.input`
   padding: 2px 6px;
   width: 128px;
   &:focus { outline: 2px solid ${BURDEOS}; outline-offset: 1px; }
-`;
-
-const Rotulito = styled.span`
-  font-family: ${MONO};
-  font-size: 0.58rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: ${SUAVE};
-  display: block;
-  margin-bottom: 2px;
 `;
 
 // El renglón de "qué sigue": la instancia agendada más próxima, arriba de todo en la fila. Es lo
@@ -913,14 +914,16 @@ export function diaDelCamino(inicio, hoy) {
 // Días desde que la mandó, solo para las que siguen sin respuesta y ya pasaron 10. Es el
 // recordatorio de seguimiento que una planilla nunca da.
 /**
- * La instancia que viene: la agendada más próxima que todavía no pasó. Es lo que ella mira primero.
- * Devuelve null si no hay nada agendado, que también es información: esa postulación no tiene
- * próximo paso y alguien se tiene que mover.
+ * La instancia que viene: la de fecha más próxima de hoy en adelante. Es lo que ella mira primero.
+ *
+ * No hay un campo "ya pasó": lo dice la fecha. Cande, 02/12: "inmediatamente pasa la fecha ya queda
+ * como la fecha que pasó". Devuelve null si no hay nada agendado, que también es información: esa
+ * postulación no tiene próximo paso y alguien se tiene que mover.
  */
-export function loQueSigue(lista) {
-  const pendientes = (lista || []).filter((i) => i.cuando && !i.pasoEl);
-  if (!pendientes.length) return null;
-  return pendientes.reduce((a, b) => (a.cuando <= b.cuando ? a : b));
+export function loQueSigue(lista, hoy) {
+  const porVenir = (lista || []).filter((i) => i.cuando && (!hoy || i.cuando >= hoy));
+  if (!porVenir.length) return null;
+  return porVenir.reduce((a, b) => (a.cuando <= b.cuando ? a : b));
 }
 
 export function diasSinRespuesta(q, hoy) {
@@ -1630,7 +1633,7 @@ function ListaPostulaciones({ persona, postulaciones, instancias = [], coach, ha
 
       {postulaciones.map((q) => {
         const suyas = instancias.filter((i) => i.postulacion === q.id);
-        const sigue = loQueSigue(suyas);
+        const sigue = loQueSigue(suyas, hoy);
         const abierta = abierto === q.id;
         return (
           <FilaPost key={q.id} $cerrada={q.estado === "No"}>
@@ -1660,7 +1663,7 @@ function ListaPostulaciones({ persona, postulaciones, instancias = [], coach, ha
               {diasSinRespuesta(q, hoy) ? <><br /><Espera>{diasSinRespuesta(q, hoy)} días</Espera></> : null}
             </Vence>
             <Chico type="button" onClick={() => borrar(q)} aria-label={"Borrar " + q.empresa}>×</Chico>
-            {abierta ? <Proceso postulacion={q} instancias={suyas} hacer={hacer} /> : null}
+            {abierta ? <Proceso postulacion={q} instancias={suyas} hacer={hacer} hoy={hoy} /> : null}
           </FilaPost>
         );
       })}
@@ -1678,7 +1681,7 @@ function ListaPostulaciones({ persona, postulaciones, instancias = [], coach, ha
  * vacía la instancia sigue contando como pendiente. Una entrevista que se cae se desagenda
  * borrando la fecha, no borrando la instancia.
  */
-function Proceso({ postulacion, instancias, hacer }) {
+function Proceso({ postulacion, instancias, hacer, hoy }) {
   const cambiar = (i, campos) => hacer(() => pedir("/api/acompanamiento/instancia", {
     method: "PATCH", body: JSON.stringify({ id: i.id, ...campos }),
   }));
@@ -1689,26 +1692,20 @@ function Proceso({ postulacion, instancias, hacer }) {
   return (
     <Linea>
       {instancias.length ? (
-        instancias.map((i, n) => (
-          <Instancia key={i.id} $paso={!!i.pasoEl}>
-            <b>{i.que}</b>
-            <label>
-              {/* Los rótulos van UNA vez, arriba de la primera: repetidos en cada renglón tapan los
-                  nombres de las instancias, que es lo que se lee. */}
-              {n === 0 ? <Rotulito>Para cuándo</Rotulito> : null}
+        instancias.map((i) => {
+          // Sin fecha no se sabe: se muestra vacío, no "falta".
+          const paso = i.cuando && hoy ? i.cuando < hoy : false;
+          return (
+            <Instancia key={i.id} $paso={paso}>
+              <b>{i.que}</b>
+              <Cuando $paso={paso}>{i.cuando ? (paso ? "Pasó" : "Falta") : ""}</Cuando>
               <Fecha type="date" value={i.cuando || ""} $lleno={!!i.cuando}
-                     aria-label={"Para cuándo es " + i.que}
+                     aria-label={"Fecha de " + i.que}
                      onChange={(e) => cambiar(i, { cuando: e.target.value || null })} />
-            </label>
-            <label>
-              {n === 0 ? <Rotulito>Pasó el</Rotulito> : null}
-              <Fecha type="date" value={i.pasoEl || ""} $lleno={!!i.pasoEl}
-                     aria-label={"Cuándo pasó " + i.que}
-                     onChange={(e) => cambiar(i, { pasoEl: e.target.value || null })} />
-            </label>
-            <Chico type="button" onClick={() => borrar(i)} aria-label={"Borrar " + i.que}>×</Chico>
-          </Instancia>
-        ))
+              <Chico type="button" onClick={() => borrar(i)} aria-label={"Borrar " + i.que}>×</Chico>
+            </Instancia>
+          );
+        })
       ) : (
         <Notas style={{ margin: 0 }}>Todavía no hay ninguna instancia anotada.</Notas>
       )}
@@ -1754,7 +1751,7 @@ function SumarInstancia({ postulacion, hacer }) {
                style={{ width: 170 }} />
       ) : null}
       <Fecha type="date" value={cuando} $lleno={!!cuando}
-             onChange={(e) => setCuando(e.target.value)} aria-label="Para cuándo" />
+             onChange={(e) => setCuando(e.target.value)} aria-label="Qué día" />
       <Boton type="submit" disabled={!nombre}>Sumar</Boton>
     </Sumar>
   );
