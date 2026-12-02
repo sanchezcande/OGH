@@ -612,55 +612,70 @@ const Entrada = styled.div`
   margin: 6vh auto 0;
 `;
 
-// El interruptor de modo, como el del iPhone: la pastilla se pinta y la perilla se corre.
+// El interruptor de modo: el switch del iPhone, con las medidas de Apple (51x31, perilla de 27,
+// 2 de borde) y su curva de animación. Adentro de la perilla va la lunita, y el sol cuando está
+// en claro. Sin cartel de texto al lado: el dibujo ya dice en qué modo estás.
 const Modo = styled.label`
   display: inline-flex;
   align-items: center;
-  gap: 8px;
   cursor: pointer;
   user-select: none;
-
-  span {
-    font-family: ${MONO};
-    font-size: 0.66rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: ${SUAVE};
-  }
 `;
 
 const Pastilla = styled.button`
   position: relative;
   flex: none;
-  width: 48px;
-  height: 28px;
+  width: 51px;
+  height: 31px;
   padding: 0;
   border: 0;
-  border-radius: 99px;
-  background: ${LINEA};
+  border-radius: 15.5px;
+  background: ${(p) => (p.$oscuro ? BURDEOS : "rgba(120,120,128,0.22)")};
   cursor: pointer;
-  transition: background 0.2s ease;
+  transition: background 0.28s cubic-bezier(0.32, 0.72, 0, 1);
 
   i {
     position: absolute;
-    top: 3px;
-    left: 3px;
-    width: 22px;
-    height: 22px;
+    top: 2px;
+    left: 2px;
+    width: 27px;
+    height: 27px;
     border-radius: 50%;
     background: #fff;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(0, 0, 0, 0.07);
-    transition: transform 0.2s ease;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15), 0 3px 1px rgba(0, 0, 0, 0.06),
+      0 0 0 0.5px rgba(0, 0, 0, 0.04);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform: translateX(${(p) => (p.$oscuro ? "20px" : "0")});
+    transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1);
   }
+  svg { display: block; }
 
-  &[aria-checked="true"] { background: ${BURDEOS}; }
-  &[aria-checked="true"] i { transform: translateX(20px); }
   &:focus-visible { outline: 2px solid ${BURDEOS}; outline-offset: 3px; }
   @media (prefers-reduced-motion: reduce) {
     transition: none;
     i { transition: none; }
   }
 `;
+
+// La luna de la perilla: una recortada, no una medialuna dibujada a mano.
+const Luna = () => (
+  <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
+    <path
+      d="M13.3 10.2A5.8 5.8 0 0 1 5.8 2.7 5.8 5.8 0 1 0 13.3 10.2Z"
+      fill="#3c3c43"
+    />
+  </svg>
+);
+
+const Sol = () => (
+  <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"
+       stroke="#c8820f" strokeWidth="1.3" strokeLinecap="round" fill="none">
+    <circle cx="8" cy="8" r="3.1" fill="#c8820f" stroke="none" />
+    <path d="M8 1.2v1.6M8 13.2v1.6M1.2 8h1.6M13.2 8h1.6M3.2 3.2l1.1 1.1M11.7 11.7l1.1 1.1M12.8 3.2l-1.1 1.1M4.3 11.7l-1.1 1.1" />
+  </svg>
+);
 
 const Salir = styled.button`
   background: none;
@@ -759,10 +774,10 @@ function BotonModo() {
   const oscuro = tema === "oscuro";
   return (
     <Modo>
-      <span>{oscuro ? "Modo oscuro" : "Modo claro"}</span>
-      <Pastilla type="button" role="switch" aria-checked={oscuro}
-                aria-label="Modo oscuro" onClick={cambiar}>
-        <i />
+      <Pastilla type="button" role="switch" aria-checked={oscuro} $oscuro={oscuro}
+                aria-label="Modo oscuro" title={oscuro ? "Modo oscuro" : "Modo claro"}
+                onClick={cambiar}>
+        <i>{oscuro ? <Luna /> : <Sol />}</i>
       </Pastilla>
     </Modo>
   );
@@ -964,7 +979,16 @@ function Adentro({ panel, refrescar, aviso, setAviso }) {
   );
 }
 
-function Detalle({ persona, tareas, postulaciones, hoy, coach, refrescar, setAviso }) {
+function Detalle({ persona, tareas: delServidor, postulaciones, hoy, coach, refrescar, setAviso }) {
+  // El tilde se pinta en el acto. Antes esperaba el PATCH y el refresco entero del panel (dos
+  // viajes a la base), así que entre el clic y la tachadura pasaba casi un segundo y parecía que
+  // no había agarrado. Ahora se dibuja al tocarlo y el servidor confirma después; si falla, vuelve.
+  const [optimista, setOptimista] = React.useState({});
+  const tareas = React.useMemo(
+    () => delServidor.map((t) => (t.id in optimista ? { ...t, hecha: optimista[t.id] } : t)),
+    [delServidor, optimista]
+  );
+
   const hechas = tareas.filter((t) => t.hecha).length;
   const pct = tareas.length ? Math.round((hechas * 100) / tareas.length) : 0;
   const dia = diaDelCamino(persona.inicio, hoy);
@@ -984,9 +1008,24 @@ function Detalle({ persona, tareas, postulaciones, hoy, coach, refrescar, setAvi
     refrescar();
   }
 
-  const marcar = (t, hecha) => hacer(() => pedir("/api/acompanamiento/tarea", {
-    method: "PATCH", body: JSON.stringify({ id: t.id, hecha }),
-  }));
+  const olvidar = (id) =>
+    setOptimista((o) => { const n = { ...o }; delete n[id]; return n; });
+
+  async function marcar(t, hecha) {
+    setOptimista((o) => ({ ...o, [t.id]: hecha }));
+    try {
+      await pedir("/api/acompanamiento/tarea", {
+        method: "PATCH", body: JSON.stringify({ id: t.id, hecha }),
+      });
+      setAviso("");
+    } catch (e) {
+      setAviso(e.message);
+      olvidar(t.id);
+      return;
+    }
+    await refrescar();
+    olvidar(t.id);
+  }
 
   const borrar = (t) => hacer(() => pedir("/api/acompanamiento/tarea", {
     method: "DELETE", body: JSON.stringify({ id: t.id }),
