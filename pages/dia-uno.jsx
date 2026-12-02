@@ -340,9 +340,11 @@ const Semana = styled.div`
 // cada tarea caía en seis renglones de tres palabras. Con columnas fijas el texto se lleva todo lo
 // que sobra y las fechas quedan alineadas una debajo de la otra. En el celular la fecha y los
 // botones bajan a su propio renglón.
+// $paso es el renglón del programa, que no tiene tilde: sin esa primera columna de 20px el texto
+// caía adentro del hueco del checkbox y salía una letra por renglón.
 const Tarea = styled.div`
   display: grid;
-  grid-template-columns: 20px minmax(0, 1fr) auto;
+  grid-template-columns: ${(p) => (p.$paso ? "minmax(0, 1fr) auto auto" : "20px minmax(0, 1fr) auto")};
   column-gap: 11px;
   row-gap: 3px;
   align-items: start;
@@ -367,7 +369,7 @@ const Tarea = styled.div`
   }
 
   @media (max-width: 620px) {
-    grid-template-columns: 20px minmax(0, 1fr);
+    grid-template-columns: ${(p) => (p.$paso ? "minmax(0, 1fr) auto auto" : "20px minmax(0, 1fr)")};
   }
 `;
 
@@ -1569,14 +1571,16 @@ function Programa({ plantilla, setAviso, refrescar }) {
             editando === paso.id ? (
               <EditarPaso key={paso.id} paso={paso} onListo={() => setEditando(null)} hacer={hacer} />
             ) : (
-              <Tarea key={paso.id}>
-                <label style={{ marginLeft: 0 }}>{paso.texto}</label>
+              <Tarea key={paso.id} $paso>
+                <label style={{ marginLeft: 0, cursor: "default" }}>{paso.texto}</label>
                 <Chico type="button" onClick={() => setEditando(paso.id)}>editar</Chico>
                 <Chico type="button" aria-label={"Borrar el paso: " + paso.texto}
                        onClick={() => hacer(() => pedir("/api/acompanamiento/paso", {
                          method: "DELETE", body: JSON.stringify({ id: paso.id }),
                        }))}>×</Chico>
-                {paso.detalle ? <Notas style={{ marginLeft: 0 }}>{paso.detalle}</Notas> : null}
+                {paso.detalle ? (
+                  <Notas style={{ gridColumn: "1 / -1", margin: "4px 0 0" }}>{paso.detalle}</Notas>
+                ) : null}
               </Tarea>
             )
           )}
