@@ -1,6 +1,7 @@
 import React from "react";
 import Head from "next/head";
 import styled, { createGlobalStyle } from "styled-components";
+import { upload } from "@vercel/blob/client";
 
 import { useTrampa } from "../lib/trampaForm";
 import { cuantoFalta, diasSinRespuesta, loQueSigue, tareasComoLasVe } from "../lib/diaUnoProceso";
@@ -800,6 +801,34 @@ const Espera = styled.span`
   white-space: nowrap;
 `;
 
+// Una fila de PDF: el nombre a la izquierda, la semana y el sacar a la derecha.
+const Papel = styled.div`
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 10px;
+  align-items: center;
+  padding: 9px 0;
+  border-top: 1px solid ${LINEA};
+  &:first-of-type { border-top: 0; }
+  > a {
+    /* justify-self para que el subrayado llegue hasta donde llega el nombre y no hasta el borde
+       de la caja: con 1fr la raya cruzaba la fila entera y parecía un separador. */
+    justify-self: start;
+    max-width: 100%;
+    color: ${TINTA};
+    text-decoration: none;
+    border-bottom: 1px solid ${BURDEOS};
+    overflow-wrap: anywhere;
+    &:hover { color: ${BURDEOS}; }
+  }
+`;
+
+const Suelto = styled.p`
+  margin: 0;
+  color: ${SUAVE};
+  font-size: 0.88rem;
+`;
+
 const Acuerdo = styled(Caja)`
   p { margin: 0 0 8px; color: ${SUAVE}; font-size: 0.88rem; }
   a { color: ${BURDEOS}; }
@@ -1144,7 +1173,8 @@ function Login({ onEntro }) {
 // ——— Adentro ———
 
 function Adentro({ panel, refrescar, aviso, setAviso }) {
-  const { yo, gente, tareas: delServidor, hoy, plantilla = [], postulaciones = [], instancias = [] } = panel;
+  const { yo, gente, tareas: delServidor, hoy, plantilla = [], postulaciones = [],
+          instancias = [], material = [] } = panel;
   const coach = yo.rol === "coach";
 
   // Tildar y cambiar de imprescindible a deseable se dibujan en el acto y NO recargan el panel.
@@ -1240,6 +1270,7 @@ function Adentro({ panel, refrescar, aviso, setAviso }) {
     <Detalle persona={persona} tareas={suyas}
              postulaciones={postus.filter((q) => q.persona === persona.id)}
              instancias={insts}
+             material={material.filter((m) => m.persona === persona.id)}
              hoy={hoy} coach={coach && !espiando} soloMirar={espiando}
              verComoEl={coach && !espiando ? () => setEspiando(true) : null}
              refrescar={refrescar} setAviso={setAviso}
@@ -1331,7 +1362,8 @@ function Adentro({ panel, refrescar, aviso, setAviso }) {
   );
 }
 
-function Detalle({ persona, tareas, postulaciones, instancias, hoy, coach, soloMirar, verComoEl, refrescar, setAviso, cambiarYa, sumar }) {
+function Detalle({ persona, tareas, postulaciones, instancias, material = [], hoy, coach,
+                   soloMirar, verComoEl, refrescar, setAviso, cambiarYa, sumar }) {
   // El porcentaje mide lo imprescindible: es lo que ella pidió sí o sí. Lo deseable suma aparte,
   // así nadie llega al 100 por lo que "estaría bueno" sin haber hecho lo que había que hacer.
   const claves = tareas.filter((t) => t.imprescindible !== false);
@@ -1498,6 +1530,9 @@ function Detalle({ persona, tareas, postulaciones, instancias, hoy, coach, soloM
 
       {coach ? <Agregar persona={persona} hacer={hacer} sumar={sumar} /> : null}
       </Caja>
+
+      <Material persona={persona} material={material} coach={coach} hacer={hacer}
+                refrescar={refrescar} setAviso={setAviso} />
 
       <ListaPostulaciones persona={persona} postulaciones={postulaciones} instancias={instancias}
                           coach={coach} hacer={hacer} hoy={hoy} sumar={sumar} />
@@ -1999,6 +2034,105 @@ function AgregarPostulacion({ persona, hacer, sumar, hoy }) {
              placeholder="Link del aviso (opcional)" aria-label="Link del aviso"
              style={{ gridColumn: "1 / -1" }} />
     </NuevaPost>
+  );
+}
+
+// Los PDF de las sesiones, colgados de la ficha. 03/12, Cande: "también le subiría todos los pdfs
+// que hago, a ambos". Antes iban por WhatsApp y a los tres días estaban veinte mensajes más arriba.
+//
+// El link que se dibuja acá NO es el del blob: es /api/acompanamiento/material?id=..., que mira la
+// cookie antes de devolver el archivo. El PDF lleva el CV de la persona y lo que hablaron.
+function Material({ persona, material, coach, hacer, refrescar, setAviso }) {
+  const lista = [...material].sort(
+    (a, b) => (a.semana || 99) - (b.semana || 99) || (a.creado || "").localeCompare(b.creado || "")
+  );
+
+  return (
+    <Caja>
+      <Rotulo>{coach ? "Los PDF de sus sesiones" : "Los PDF de tus sesiones"}</Rotulo>
+      {lista.length === 0 ? (
+        <Suelto>
+          {coach
+            ? "Todavía no le subiste ningún PDF."
+            : "Todavía no hay PDF. Cuando Cande suba el de una sesión, lo abrís desde acá."}
+        </Suelto>
+      ) : (
+        lista.map((m) => (
+          <Papel key={m.id}>
+            <a href={`/api/acompanamiento/material?id=${encodeURIComponent(m.id)}`}
+               target="_blank" rel="noopener noreferrer">{m.titulo}</a>
+            {m.semana ? <Chip>Semana {m.semana}</Chip> : <span />}
+            {coach ? (
+              <Chico type="button"
+                     onClick={() => hacer(() => pedir("/api/acompanamiento/material", {
+                       method: "DELETE",
+                       body: JSON.stringify({ id: m.id }),
+                     }))}>sacar</Chico>
+            ) : null}
+          </Papel>
+        ))
+      )}
+      {coach ? <SubirPdf persona={persona} refrescar={refrescar} setAviso={setAviso} /> : null}
+    </Caja>
+  );
+}
+
+// El PDF va del navegador derecho al blob, sin pasar por la función: una serverless no acepta
+// cuerpos de más de 4,5 MB (mismo motivo que /api/cv-upload). Recién cuando está arriba se anota
+// la fila, así nunca queda una ficha apuntando a un archivo que no subió.
+function SubirPdf({ persona, refrescar, setAviso }) {
+  const [archivo, setArchivo] = React.useState(null);
+  const [titulo, setTitulo] = React.useState("");
+  const [yendo, setYendo] = React.useState(false);
+  const campo = React.useRef(null);
+
+  function elegir(e) {
+    const f = e.target.files?.[0] || null;
+    setArchivo(f);
+    // El nombre del archivo ya dice qué es ("Hernan - Semana 2.pdf"): se usa de título y ella lo
+    // corrige si quiere.
+    if (f && !titulo.trim()) setTitulo(f.name.replace(/\.pdf$/i, ""));
+  }
+
+  async function mandar(e) {
+    e.preventDefault();
+    if (!archivo || yendo) return;
+    setYendo(true);
+    setAviso("");
+    try {
+      const subido = await upload(`dia-uno/${persona.id}/${archivo.name}`, archivo, {
+        access: "private",
+        contentType: "application/pdf",
+        handleUploadUrl: "/api/acompanamiento/material-subir",
+      });
+      const semana = (titulo.match(/semana\s*(\d+)/i) || [])[1];
+      await pedir("/api/acompanamiento/material", {
+        method: "POST",
+        body: JSON.stringify({
+          persona: persona.id, titulo: titulo.trim() || archivo.name, archivo: subido.url, semana,
+        }),
+      });
+      setArchivo(null);
+      setTitulo("");
+      if (campo.current) campo.current.value = "";
+      refrescar();
+    } catch (err) {
+      setAviso(err.message || "No pude subir el PDF.");
+    } finally {
+      setYendo(false);
+    }
+  }
+
+  return (
+    <Fila onSubmit={mandar}>
+      <Campo value={titulo} onChange={(e) => setTitulo(e.target.value)}
+             placeholder="Hernán - Semana 2" aria-label="Cómo se llama el PDF" />
+      <input ref={campo} type="file" accept="application/pdf" onChange={elegir}
+             aria-label="El PDF" style={{ fontSize: "0.8rem", maxWidth: "100%" }} />
+      <BotonFino type="submit" disabled={!archivo || yendo}>
+        {yendo ? "Subiendo..." : "Subir"}
+      </BotonFino>
+    </Fila>
   );
 }
 

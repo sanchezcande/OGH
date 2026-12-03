@@ -31,6 +31,7 @@ const { default: tarea } = await import("../pages/api/acompanamiento/tarea.js");
 const { default: paso } = await import("../pages/api/acompanamiento/paso.js");
 const { default: postulacion } = await import("../pages/api/acompanamiento/postulacion.js");
 const { default: instancia } = await import("../pages/api/acompanamiento/instancia.js");
+const { default: material } = await import("../pages/api/acompanamiento/material.js");
 
 // ——— Las piezas sueltas ———
 
@@ -135,6 +136,13 @@ function baseDelPanel({ sesion = HUELLA_ANDY, quien = "p-andy", rol = "participa
     { id: "i-andy", postulacion: "q-andy", que: "RRHH", cuando: "2026-12-04" },
     { id: "i-hernan", postulacion: "q-hernan", que: "LA TECNICA DE HERNAN", cuando: "2026-12-05" },
   ];
+  // Los PDF de cada sesión. El de Hernán no lo puede abrir Andy: lleva su CV adentro.
+  const material = [
+    { id: "m-andy", persona: "p-andy", titulo: "Andres - Semana 1", semana: 1,
+      archivo: "https://x.private.blob.vercel-storage.com/andy.pdf", creado: "2026-11-23" },
+    { id: "m-hernan", persona: "p-hernan", titulo: "EL PDF DE HERNAN", semana: 2,
+      archivo: "https://x.private.blob.vercel-storage.com/hernan.pdf", creado: "2026-11-24" },
+  ];
   base.reiniciar({});
   base.otras = async (t, p) => {
     // El DO es TODA la migración en una sentencia (ver asegurarTablas): once viajes a Neon eran
@@ -164,6 +172,22 @@ function baseDelPanel({ sesion = HUELLA_ANDY, quien = "p-andy", rol = "participa
       return { rows: tareas.filter((x) => ids.includes(x.persona) && (soyCoach || x.entregada)) };
     }
     if (t.startsWith("SELECT id, semana, texto, detalle FROM acomp_plantilla")) return { rows: plantilla };
+    if (t.includes("FROM acomp_material WHERE persona = ANY")) {
+      // Las columnas son las del SQL de verdad: la URL del blob NO está entre ellas.
+      return {
+        rows: material.filter((m) => p[0].includes(m.persona))
+          .map(({ id, persona, titulo, semana, creado }) => ({ id, persona, titulo, semana, creado })),
+      };
+    }
+    if (t.startsWith("SELECT persona, titulo, archivo FROM acomp_material")) {
+      const m = material.find((x) => x.id === p[0]);
+      return { rows: m ? [m] : [] };
+    }
+    if (t.startsWith("INSERT INTO acomp_material")) {
+      if (!personas.some((x) => x.id === p[1])) return { rows: [] };
+      return { rows: [{ id: "m-nuevo", persona: p[1], titulo: p[2], semana: p[4], creado: "2026-12-03" }] };
+    }
+    if (t.startsWith("DELETE FROM acomp_material")) return { rowCount: 1, rows: [] };
     if (t.includes("FROM acomp_postulaciones WHERE persona = ANY")) {
       return { rows: posts.filter((x) => p[0].includes(x.persona)) };
     }
@@ -494,4 +518,111 @@ test("no se carga nada a una persona que no existe", async () => {
     body: { persona: "p-fantasma", empresa: "Otra" },
   }), planilla);
   assert.equal(planilla.codigo, 403, "una postulación a nadie tampoco");
+});
+
+// ——— Los PDF de las sesiones ———
+//
+// El archivo vive en un blob PRIVADO: pedirlo sin el token da 403. Por eso la URL del blob no sale
+// nunca al navegador y el PDF pasa por /api/acompanamiento/material, que mira quién entró. Si eso
+// se rompiera, el PDF de uno (con su CV adentro) lo abriría el otro con solo cambiar el id.
+
+/** fetch de mentira para el blob: devuelve un PDF y guarda con qué cabeceras se lo pidieron. */
+function blobDeMentira() {
+  const pedidos = [];
+  const antes = globalThis.fetch;
+  globalThis.fetch = async (url, opciones) => {
+    pedidos.push({ url: String(url), opciones });
+    return { ok: true, status: 200, arrayBuffer: async () => new TextEncoder().encode("%PDF-1.4").buffer };
+  };
+  return { pedidos, devolver: () => { globalThis.fetch = antes; } };
+}
+
+test("el PDF de uno no lo abre el otro", async () => {
+  baseDelPanel({ quien: "p-andy", rol: "participante" });
+  const blob = blobDeMentira();
+  try {
+    const res = respuesta();
+    await material({ method: "GET", headers: { cookie: "ogh_acomp=" + COOKIE_ANDY }, query: { id: "m-hernan" } }, res);
+    assert.equal(res.codigo, 404, "el de Hernán no existe para Andy");
+    assert.equal(blob.pedidos.length, 0, "ni siquiera se pidió el archivo");
+  } finally {
+    blob.devolver();
+  }
+});
+
+test("el PDF propio se abre, y la URL del blob no sale del servidor", async () => {
+  baseDelPanel({ quien: "p-andy", rol: "participante" });
+  const blob = blobDeMentira();
+  process.env.BLOB_READ_WRITE_TOKEN = "token-de-prueba";
+  try {
+    const res = respuesta();
+    await material({ method: "GET", headers: { cookie: "ogh_acomp=" + COOKIE_ANDY }, query: { id: "m-andy" } }, res);
+    assert.equal(res.codigo, 200);
+    assert.equal(res.cabeceras["content-type"], "application/pdf");
+    assert.equal(blob.pedidos.length, 1);
+    assert.equal(blob.pedidos[0].url, "https://x.private.blob.vercel-storage.com/andy.pdf");
+    assert.match(blob.pedidos[0].opciones.headers.Authorization, /^Bearer /,
+      "sin el token el blob privado contesta 403");
+    // El nombre del archivo que baja no puede llevar tildes: algunos navegadores lo descartan entero.
+    assert.match(res.cabeceras["content-disposition"], /^inline; filename="[\x20-\x7e]+\.pdf"$/);
+  } finally {
+    blob.devolver();
+    delete process.env.BLOB_READ_WRITE_TOKEN;
+  }
+});
+
+test("el panel manda la ficha del PDF, nunca la URL del blob", async () => {
+  baseDelPanel({ quien: "p-andy", rol: "participante" });
+  const res = respuesta();
+  await datos({ method: "GET", headers: { cookie: "ogh_acomp=" + COOKIE_ANDY } }, res);
+  assert.deepEqual(res.cuerpo.material.map((m) => m.id), ["m-andy"], "el de Hernán no viaja");
+  assert.ok(!JSON.stringify(res.cuerpo).includes("blob.vercel-storage.com"));
+});
+
+test("los PDF los sube y los saca Cande, no el participante", async () => {
+  baseDelPanel({ quien: "p-andy", rol: "participante" });
+
+  const subiendo = respuesta();
+  await material(pedido({
+    headers: { cookie: "ogh_acomp=" + COOKIE_ANDY },
+    body: { persona: "p-andy", titulo: "Mío", archivo: "https://x.private.blob.vercel-storage.com/y.pdf" },
+  }), subiendo);
+  assert.equal(subiendo.codigo, 403);
+
+  const sacando = respuesta();
+  await material(pedido({
+    method: "DELETE", headers: { cookie: "ogh_acomp=" + COOKIE_ANDY }, body: { id: "m-andy" },
+  }), sacando);
+  assert.equal(sacando.codigo, 403);
+});
+
+test("Cande cuelga un PDF y la semana sale del título", async () => {
+  baseDelPanel({ quien: "p-cande", rol: "coach" });
+
+  const res = respuesta();
+  await material(pedido({
+    headers: { cookie: "ogh_acomp=" + COOKIE_ANDY },
+    body: {
+      persona: "p-andy", titulo: "Andres - Semana 3", semana: "3",
+      archivo: "https://x.private.blob.vercel-storage.com/nuevo.pdf",
+    },
+  }), res);
+  assert.equal(res.codigo, 200);
+  assert.equal(res.cuerpo.material.semana, 3);
+
+  // Un link que no es http no entra: el href lo abre el navegador de la persona, no el nuestro.
+  const raro = respuesta();
+  await material(pedido({
+    headers: { cookie: "ogh_acomp=" + COOKIE_ANDY },
+    body: { persona: "p-andy", titulo: "Raro", archivo: "javascript:alert(1)" },
+  }), raro);
+  assert.equal(raro.codigo, 403);
+
+  // Y tampoco se le cuelga nada a alguien que no existe.
+  const fantasma = respuesta();
+  await material(pedido({
+    headers: { cookie: "ogh_acomp=" + COOKIE_ANDY },
+    body: { persona: "p-fantasma", titulo: "Algo", archivo: "https://x.private.blob.vercel-storage.com/z.pdf" },
+  }), fantasma);
+  assert.equal(fantasma.codigo, 403);
 });
