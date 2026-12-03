@@ -20,6 +20,10 @@
 // Desde el 02/11 contesta también "DEV" (un founder que pide la llamada): mismo camino, mismas trabas
 // y otro texto (lib/dm/comentarios.js, TEXTO_DEV). Lo último que quedaba en ManyChat.
 //
+// Desde el 03/12 contesta también "TRABAJO" (el link de la llamada de 15 minutos, lib/dm/comentarios.js, TEXTO_TRABAJO).
+// Va aparte y apagado, igual que ENTREVISTA: se prende con dm_config "comentarios" en
+// { ..., trabajo: { activo: true, desde: "<fecha ISO>" } }. Lo prende Cande, porque esto le escribe a personas reales.
+//
 // Desde el 22/11 contesta también "ENTREVISTA" (el webinar gratis del 1/12, lib/dm/comentarios.js, TEXTO_ENTREVISTA).
 // Va aparte y apagado: se prende con dm_config "comentarios" en
 // { ..., entrevista: { activo: true, desde: "<fecha ISO>", hasta: "<fecha ISO>" } }: los comentarios de antes de
@@ -34,6 +38,7 @@ import { ajustes, guardarConfig, hayBase, leerConfig } from "../../../lib/dm/bas
 import { contestarComentarios } from "../../../lib/dm/comentarios";
 import {
   anotarComentario, anotarEnDuda, anotarYaContestado, comentariosEnLaBase, comentariosParaReintentar, contarComentarios, entrevistaPrendida, soltarComentario, soltarDuda,
+  trabajoPrendido,
   tablaComentarios, tomarComentario, tomarPublica, usuariosConDm,
 } from "../../../lib/dm/comentariosBase";
 
@@ -65,6 +70,7 @@ export default async function handler(req, res) {
   const aj = await ajustes();
   if (aj.modo === "apagado") return res.status(200).json({ ok: true, motivo: "el agente está apagado" });
   const entrevista = entrevistaPrendida(ajuste);
+  const trabajo = trabajoPrendido(ajuste);
 
   try {
     const cuentas = await contestarComentarios({
@@ -77,11 +83,12 @@ export default async function handler(req, res) {
       limite: arranque + TIEMPO_MS,
       avisar: avisarDm,
       entrevista,
+      trabajo,
       tope: Number.isInteger(ajuste.tope) && ajuste.tope > 0 ? ajuste.tope : TOPE_POR_VUELTA,
       mediosQueMira: MEDIOS_POR_VUELTA,
       paginasDeMedios: PAGINAS_DE_MEDIOS,
       // Sin ids ni textos en el registro: Instagram los repite en sus errores.
-      registrar: (motivo, e) => console.error("dm: un comentario con CV, DEV o ENTREVISTA no se pudo contestar", motivo, e?.code ?? "", e?.subcode ?? ""),
+      registrar: (motivo, e) => console.error("dm: un comentario con CV, DEV, ENTREVISTA o TRABAJO no se pudo contestar", motivo, e?.code ?? "", e?.subcode ?? ""),
     });
     return res.status(200).json({ ok: true, ...cuentas, total: await contarComentarios() });
   } catch (e) {

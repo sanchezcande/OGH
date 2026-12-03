@@ -25,6 +25,7 @@ const {
   AUTOMATICO_CV_MANYCHAT, AUTOMATICO_DEV_MANYCHAT, FRESCO_MINUTOS, MENSAJES_HONDOS, MENSAJES_POR_HILO, TEXTO_CV, TEXTO_DEV, VENTANA_DIAS,
   comentariosParaContestar, contestadoDesde, contestarComentarios, enVentana, esDmDeCV, esDmDeDev, esPalabraCV, esPalabraDEV, mediosParaLeer, motivoDelError,
   tipoDelComentario, TEXTO_ENTREVISTA, LINK_WEBINAR, PALABRA_ENTREVISTA, esPalabraEntrevista, esDmDeEntrevista, dentroDe,
+  TEXTO_TRABAJO, LINK_15MIN, PALABRA_TRABAJO, TIPOS_APARTE, esPalabraTrabajo, esDmDeTrabajo,
 } = await import("../lib/dm/comentarios.js");
 const { esAutomatico, claveTexto } = await import("../lib/dm/instagram.js");
 
@@ -116,7 +117,7 @@ test("los motivos de los errores de Instagram", () => {
  * Un cliente de Instagram y una base de mentira. `fallas` dice con qué error contesta cada
  * comentario; `bandeja` son las charlas que ya existen (para la traba del automático de ManyChat).
  */
-function armar({ comentarios, fallas = {}, fallasPublicas = {}, tomados = new Set(), bandeja = null, hondas = {}, conDm = null, conDmEntrevista = null } = {}) {
+function armar({ comentarios, fallas = {}, fallasPublicas = {}, tomados = new Set(), bandeja = null, hondas = {}, conDm = null, conDmEntrevista = null, conDmTrabajo = null } = {}) {
   const base = { filas: new Map(), tomados };
   // Sin bandeja: una sola charla vieja, de alguien que no comentó. Así nadie queda tapado por la
   // traba y la bandeja cubre desde antes de todos los comentarios.
@@ -188,7 +189,9 @@ function armar({ comentarios, fallas = {}, fallasPublicas = {}, tomados = new Se
       base.filas.set(id, { ...datos, estado: "ya_tenia" });
     },
     // Como la base: con "entrevista", los que ya tienen el del webinar; sin tipo, los de CV y DEV.
-    ...(conDm || conDmEntrevista ? { usuariosConDm: async (tipo = null) => (tipo === "entrevista" ? conDmEntrevista : conDm) || [] } : {}),
+    ...(conDm || conDmEntrevista || conDmTrabajo
+      ? { usuariosConDm: async (tipo = null) => (tipo === "entrevista" ? conDmEntrevista : tipo === "trabajo" ? conDmTrabajo : conDm) || [] }
+      : {}),
     soltarComentario: async (id) => {
       if (base.filas.get(id)?.estado === "enviando") {
         base.filas.delete(id);
@@ -1281,4 +1284,150 @@ test("ENTREVISTA: el cron y el webhook la prenden con la misma llave, y sin la c
   assert.match(hook, /entrevistaPrendida\(ajuste\)/);
   const base = await readFile(new URL("../lib/dm/comentariosBase.js", import.meta.url), "utf8");
   assert.match(base, /e\?\.activo === true && conTipo/);
+});
+
+// TRABAJO: "comentá TRABAJO y te paso el link para hablar 15 minutos" (03/12). La puerta al 1 a 1, que es lo primero que
+// se le ofrece a cualquier dev que busca. Mismo camino, misma regla estricta y mismas trabas que CV, DEV y ENTREVISTA.
+// Arranca apagado (sin `trabajo`, el cron hace exactamente lo de antes) y no se tapa con CV: el dev que ya tiene la
+// lista es justo el que tiene que poder pedir la llamada. Nada de esto le manda nada a nadie: Instagram y la base son dobles.
+
+const PRENDIDO = { desde: "2026-10-29T00:00:00Z", hasta: null };
+const TRABAJOS = [
+  { id: "t1", text: "TRABAJO", timestamp: "2026-10-29T18:00:00+0000", username: "devuno" },
+  { id: "t2", text: "holaa trabajo!", timestamp: "2026-10-29T17:50:00+0000", username: "devdos" },
+  { id: "t3", text: "busco trabajo hace meses", timestamp: "2026-10-29T17:40:00+0000", username: "devtres" },
+  { id: "t4", text: "Trabajo 🙌", timestamp: "2026-10-29T17:30:00+0000", username: "devcuatro" },
+];
+
+test("TRABAJO: la palabra sola, o con relleno, pide la llamada; adentro de una frase no", () => {
+  assert.equal(PALABRA_TRABAJO, "trabajo");
+  const piden = [
+    "Trabajo", "TRABAJO", "trabajo", "  TRABAJO  ", "TRABAJO 🙌", "holaa trabajo!", "Trabajo!!",
+    "TRABAJO porfa", "Hola, trabajo please", "trabajo gracias 🙏", "Trabajooo", "jajaja trabajo",
+  ];
+  for (const t of piden) assert.equal(esPalabraTrabajo(t), true, `tendría que disparar con ${JSON.stringify(t)}`);
+  const no = [
+    "busco trabajo hace meses", "quiero un trabajo", "no tengo trabajo", "trabajos", "trabajador",
+    "trabajo cv", "cv trabajo", "trabajo 1", "", "   ", null, undefined, "🙌🏼",
+  ];
+  for (const t of no) assert.equal(esPalabraTrabajo(t), false, `no tendría que disparar con ${JSON.stringify(t)}`);
+});
+
+test("TRABAJO: apagado es una charla más; prendido es su propio pedido, y CV, DEV y ENTREVISTA no cambian", () => {
+  assert.deepEqual(TIPOS_APARTE, ["entrevista", "trabajo"]);
+  assert.equal(tipoDelComentario("TRABAJO"), null, "apagado no dispara nada");
+  assert.equal(tipoDelComentario("TRABAJO", { trabajo: true }), "trabajo");
+  assert.equal(tipoDelComentario("CV", { trabajo: true }), "cv");
+  assert.equal(tipoDelComentario("DEV", { trabajo: true }), "dev");
+  assert.equal(tipoDelComentario("ENTREVISTA", { trabajo: true }), null, "entrevista sigue apagada");
+  assert.equal(tipoDelComentario("ENTREVISTA", { entrevista: true, trabajo: true }), "entrevista");
+  assert.equal(tipoDelComentario("cv trabajo", { trabajo: true }), null, "dos pedidos: es una charla");
+});
+
+test("TRABAJO: el DM lleva la agenda limpia y ningún precio, en un solo mensaje", () => {
+  assert.equal(LINK_15MIN, "www.opengatehub.com/15min");
+  assert.ok(!/utm_|[?&]de=/.test(LINK_15MIN), "el link va limpio");
+  assert.ok(TEXTO_TRABAJO.includes(LINK_15MIN));
+  assert.ok(TEXTO_TRABAJO.length <= 1000, "Instagram corta a los 1.000 caracteres");
+  assert.ok(!TEXTO_TRABAJO.includes("—") && !/[¿¡]/.test(TEXTO_TRABAJO), TEXTO_TRABAJO);
+  // El precio del 1 a 1 lo dice ella en la llamada: ni monto, ni rango, ni link de pago.
+  assert.ok(!/\d{3}|usd|u\$s|d[oó]lar|precio|pes[oo]s|pag/i.test(TEXTO_TRABAJO), TEXTO_TRABAJO);
+  assert.equal(esDmDeTrabajo(TEXTO_TRABAJO), true);
+  assert.equal(esDmDeTrabajo("te paso la agenda: www.opengatehub.com/15min"), true);
+  assert.equal(esDmDeTrabajo(TEXTO_CV), false);
+  assert.equal(esDmDeTrabajo(TEXTO_DEV), false);
+  assert.equal(esDmDeTrabajo(TEXTO_ENTREVISTA), false);
+  assert.equal(esDmDeTrabajo(""), false);
+  // Y no pasa por ninguno de los otros.
+  assert.equal(esDmDeCV(TEXTO_TRABAJO), false);
+  assert.equal(esDmDeDev(TEXTO_TRABAJO), false);
+  assert.equal(esDmDeEntrevista(TEXTO_TRABAJO), false);
+});
+
+test("TRABAJO: la bandeja lo toma por automático solo si está cargado en dm_config automaticos", () => {
+  const viejos = [claveTexto(AUTOMATICO_CV_MANYCHAT), claveTexto(AUTOMATICO_DEV_MANYCHAT)];
+  assert.equal(esAutomatico(TEXTO_TRABAJO, viejos), false);
+  assert.equal(esAutomatico(TEXTO_TRABAJO, [...viejos, claveTexto(TEXTO_TRABAJO)]), true);
+});
+
+test("TRABAJO apagado: el cron no le contesta a nadie que lo comente, y CV sale como siempre", async () => {
+  const d = armar({ comentarios: [...CS, ...TRABAJOS] });
+  const r = await contestarComentarios({ ig: d.ig, base: d.dobleBase, avisar: d.avisar, ahora: () => ahora });
+  assert.deepEqual(d.ig.pedidos.map((p) => p.id), ["c1", "c2", "c4"]);
+  assert.ok(d.ig.pedidos.every((p) => p.texto === TEXTO_CV));
+  assert.equal(r.trabajo, undefined, "la cuenta de antes, sin nada nuevo");
+  assert.equal(d.base.filas.has("t1"), false);
+});
+
+test("TRABAJO prendido: cada pedido recibe su texto, y la frase con la palabra adentro no se toca", async () => {
+  const d = armar({ comentarios: [...CS, ...DEVS, ...TRABAJOS] });
+  const r = await contestarComentarios({ ig: d.ig, base: d.dobleBase, avisar: d.avisar, ahora: () => ahora, trabajo: PRENDIDO });
+  const por = Object.fromEntries(d.ig.pedidos.map((p) => [p.id, p.texto]));
+  assert.deepEqual(Object.keys(por).sort(), ["c1", "c2", "c4", "d1", "d2", "t1", "t2", "t4"]);
+  for (const id of ["t1", "t2", "t4"]) assert.equal(por[id], TEXTO_TRABAJO);
+  assert.equal(por.c1, TEXTO_CV);
+  assert.equal(por.d1, TEXTO_DEV);
+  assert.equal(r.trabajo, 3);
+  assert.equal(d.base.filas.get("t1").tipo, "trabajo", "queda anotado qué pidió");
+  assert.equal(d.base.filas.has("t3"), false, "'busco trabajo hace meses' está contando algo, no pidiendo el link");
+  assert.ok(d.ig.publicas.some((p) => p.id === "t1"));
+});
+
+test("TRABAJO: los de antes de prenderlo no reciben nada", async () => {
+  const d = armar({ comentarios: TRABAJOS });
+  await contestarComentarios({ ig: d.ig, base: d.dobleBase, avisar: d.avisar, ahora: () => ahora, trabajo: { desde: "2026-10-29T17:55:00Z" } });
+  assert.deepEqual(d.ig.pedidos.map((p) => p.id), ["t1"], "t2 y t4 son de antes de prenderlo");
+});
+
+test("TRABAJO y ENTREVISTA prendidos a la vez: cada uno lleva su cuenta y su texto", async () => {
+  const d = armar({ comentarios: [...ENTREVISTAS, ...TRABAJOS] });
+  const r = await contestarComentarios({
+    ig: d.ig, base: d.dobleBase, avisar: d.avisar, ahora: () => ahora, entrevista: WEBINAR, trabajo: PRENDIDO,
+  });
+  const por = Object.fromEntries(d.ig.pedidos.map((p) => [p.id, p.texto]));
+  assert.equal(por.e1, TEXTO_ENTREVISTA);
+  assert.equal(por.t1, TEXTO_TRABAJO);
+  assert.equal(r.entrevista, 3);
+  assert.equal(r.trabajo, 3);
+});
+
+test("TRABAJO: tener la lista de CV no saca el link de la llamada, y tener el link no saca la lista", async () => {
+  // devuno ya tiene el DM de CV (otra vuelta) y devdos ya tiene el de la llamada.
+  const comentarios = [
+    TRABAJOS[0],
+    TRABAJOS[1],
+    { id: "c9", text: "CV", timestamp: "2026-10-29T17:00:00+0000", username: "devdos" },
+  ];
+  const d = armar({ comentarios, conDm: ["devuno"], conDmTrabajo: ["devdos"] });
+  const r = await contestarComentarios({ ig: d.ig, base: d.dobleBase, avisar: d.avisar, ahora: () => ahora, trabajo: PRENDIDO });
+  assert.deepEqual(d.ig.pedidos.map((p) => p.id).sort(), ["c9", "t1"], "devuno recibe la llamada, devdos recibe la lista");
+  assert.equal(r.ya_tenia, 1, "devdos ya tenía el de la llamada");
+});
+
+test("TRABAJO comentado en dos reels: un solo DM", async () => {
+  const comentarios = [
+    TRABAJOS[0],
+    { id: "t9", text: "trabajo", timestamp: "2026-10-29T17:00:00+0000", username: "devuno" },
+  ];
+  const d = armar({ comentarios });
+  const r = await contestarComentarios({ ig: d.ig, base: d.dobleBase, avisar: d.avisar, ahora: () => ahora, trabajo: PRENDIDO });
+  assert.deepEqual(d.ig.pedidos.map((p) => p.id), ["t1"]);
+  assert.equal(r.enviadas, 1);
+});
+
+test("TRABAJO: si el DM queda en una solicitud sin aceptar, el aviso habla de la llamada", async () => {
+  const fallas = { t1: Object.assign(new Error("La página no es propietaria del hilo"), { code: 100, subcode: 2534037 }) };
+  const d = armar({ comentarios: TRABAJOS, fallas });
+  const r = await contestarComentarios({ ig: d.ig, base: d.dobleBase, avisar: d.avisar, ahora: () => ahora, trabajo: PRENDIDO });
+  assert.equal(r.sin_aceptar, 1);
+  assert.equal(d.avisos.length, 1);
+  assert.match(d.avisos[0].titulo, /TRABAJO/);
+  assert.match(d.avisos[0].campos.Hacé, /la llamada/);
+});
+
+test("TRABAJO: el cron y el webhook lo prenden con la misma llave", async () => {
+  const fuente = await readFile(new URL("../pages/api/dm/comentarios.js", import.meta.url), "utf8");
+  assert.match(fuente, /trabajoPrendido\(ajuste\)/);
+  const hook = await readFile(new URL("../pages/api/ig/webhook.js", import.meta.url), "utf8");
+  assert.match(hook, /trabajoPrendido\(ajuste\)/);
 });
