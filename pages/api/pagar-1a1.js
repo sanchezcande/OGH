@@ -8,34 +8,49 @@
 // Mismo circuito que pagar-pesos.js: la preferencia lleva el webhook adentro y `external_reference`
 // empieza con "1a1-", que es lo que el webhook mira para no mandarle el código del curso de 27.
 //
-// 30/11/2026: el producto pasó a 773 USD en Gumroad y se creó ahí el código INCENTIVO, 300 USD menos.
-// Este link hace lo mismo en pesos, con la MISMA palabra, para que ella diga una sola en la llamada:
-//   /api/pagar-1a1                      → precio de lista (los 773 al dólar oficial)
-//   /api/pagar-1a1?codigo=incentivo     → con el descuento (los 473, que es lo que venía cobrando)
+// 03/12/2026, Cande: "listo entonces subimos los precios". El 1 a 1 de las llamadas y el Día Uno del
+// directo son el MISMO programa y tenían dos precios: acá se cobraban 773 USD de lista (473 con el
+// código) y en el directo del 1/12 ella dijo 2.000, mitad y mitad. Un dev que estuvo en el directo y
+// después reservaba una llamada se iba con la mitad de precio. Desde hoy hay un solo precio: el de
+// `ofertaVigente()` de lib/diaUno, y lo que cobra este link es su `primerPago`, igual que Día Uno.
+//   /api/pagar-1a1                      → el primer pago de la oferta vigente, al dólar del momento
+//   /api/pagar-1a1?codigo=incentivo     → los 473 de antes, SOLO hasta el viernes 5/12 19:00 ART
 //   /api/pagar-1a1?incentivo            → lo mismo, por si lo escribe corto
-// MercadoPago no tiene códigos de descuento como Gumroad: acá el precio lo pone este endpoint, así
-// que el "código" es la palabra en el link. Si MercadoPago se cae, el que venía con el código cae en
-// el checkout de Gumroad CON el descuento puesto, no en el de 773.
 //
-// Config en Vercel:
-//   MP_ACCESS_TOKEN               → el mismo de pagar-pesos
-//   MP_PRECIO_1A1_LISTA_ARS       → el precio de lista en pesos (por defecto 1236800, los USD 773)
-//   MP_PRECIO_1A1_INCENTIVO_ARS   → el precio con INCENTIVO (por defecto 756800, los USD 473)
-// Los dos salen del dolar oficial a 1.600 (30/11/2026: 1.575 compra / 1.625 venta). La diferencia
-// entre uno y otro son los 300 USD del codigo, 480.000 pesos. Cuando el dolar se mueva hay que
-// tocar los dos juntos, o el descuento deja de ser de 300.
-// Nombres nuevos a propósito: el viejo MP_PRECIO_1A1_ARS quedó con los 720000 cargados y, si se
-// siguiera leyendo, el precio de lista habría seguido saliendo con el descuento puesto para todos.
+// El código sigue vivo unos días a propósito: el 2/12 a la noche ella dijo ese número en dos llamadas
+// (Sergio dijo que contestaba el viernes, Lucas se quedó con este link y llegó tres veces al
+// checkout). Palabra dada es palabra dada, pero no queda abierto para siempre: pasado el viernes
+// 19:00 ART el link con el código cobra el precio de lista, sin que nadie se acuerde de tocar nada.
+//
+// El precio en pesos sale del dólar oficial del momento, nunca de un número cargado antes: el 30/11
+// un precio fijo había quedado con el dólar viejo y lo vio ella. MercadoPago no tiene códigos de
+// descuento como Gumroad: acá el precio lo pone este endpoint y el "código" es la palabra en el link.
+//
+// Config en Vercel: MP_ACCESS_TOKEN, el mismo de pagar-pesos. Ya no hay precios cargados a mano
+// (MP_PRECIO_1A1_LISTA_ARS y MP_PRECIO_1A1_INCENTIVO_ARS quedaron sin uso y se pueden borrar).
+//
+// FALTA Y LO HACE ELLA: Gumroad sigue en 773 con el código INCENTIVO. Es el camino en dólares y el
+// respaldo de acá, así que mientras no lo cambie conviven los dos precios para el que paga en USD.
 //
 // Si MercadoPago no contesta, va al checkout en dólares de Gumroad: nadie que ya decidió se queda sin
 // dónde pagar.
 import { guardarEvento, hayBase } from "../../lib/db";
 import { avisar } from "../../lib/notificar";
+import { ofertaVigente, dolarOficial, enPesos } from "../../lib/diaUno";
 
 const SITIO = "https://www.opengatehub.com";
-const PRECIO = Number(process.env.MP_PRECIO_1A1_LISTA_ARS || 1236800);
-const PRECIO_INCENTIVO = Number(process.env.MP_PRECIO_1A1_INCENTIVO_ARS || 756800);
 const CUOTAS = 12;
+
+/** Los 473 USD que ella dijo en las llamadas del 2/12 valen hasta el viernes 5/12 a las 19:00 ART. */
+export const FIN_INCENTIVO = Date.parse("2026-12-05T19:00:00-03:00");
+const USD_INCENTIVO = 473;
+
+/** Cuántos dólares cobra este link ahora, con o sin el código. */
+export function usdACobrar(codigo, ahora = Date.now()) {
+  const primerPago = ofertaVigente(ahora).primerPago;
+  if (codigo && ahora < FIN_INCENTIVO) return Math.min(USD_INCENTIVO, primerPago);
+  return primerPago;
+}
 
 /** El único código que existe hoy. Se escribe igual que el de Gumroad para no tener dos palabras. */
 export const CODIGO = "incentivo";
@@ -68,8 +83,11 @@ async function caida(motivo, detalle, codigo) {
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   const codigo = conCodigo(req.query);
-  const precio = codigo ? PRECIO_INCENTIVO : PRECIO;
+  const usd = usdACobrar(codigo);
+  const dolar = await dolarOficial();
+  const precio = enPesos(usd, dolar.valor);
   const aDolares = codigo ? DOLARES_INCENTIVO : DOLARES;
+  if (dolar.respaldo) await caida(`la cotización del dólar no llegó (${dolar.motivo})`, `cobré ${precio} pesos con el dólar de respaldo`, codigo);
   const token = process.env.MP_ACCESS_TOKEN;
   if (!token) {
     console.error("pagar-1a1: falta MP_ACCESS_TOKEN");
@@ -84,9 +102,9 @@ export default async function handler(req, res) {
       body: JSON.stringify({
         items: [{
           title: "Conseguí trabajo de dev en 4 semanas",
-          description: codigo
-            ? "Acompañamiento 1 a 1 con Cande · precio con el incentivo aplicado"
-            : "Acompañamiento 1 a 1 con Cande",
+          description: codigo && usd === USD_INCENTIVO
+            ? `Acompañamiento 1 a 1 con Cande · primer pago de USD ${usd}, con el incentivo aplicado`
+            : `Acompañamiento 1 a 1 con Cande · primer pago de USD ${usd}`,
           quantity: 1,
           currency_id: "ARS",
           unit_price: precio,
