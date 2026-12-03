@@ -253,6 +253,15 @@ const BLOQUES = [
     mas: [],
   },
   {
+    // 04/12/2026: un dev en los DMs de esta semana ("tengo bastante experiencia, solo me falta
+    // mejorar mi ingles, por eso busco sin ingles como excluyente"). Sale de ingles y
+    // fluidoPorNivel en red_devs y de lo ya publicado aca en "ingles". No dice que piden las empresas.
+    id: "sin-ingles",
+    q: "Tengo experiencia pero me falta el inglés, me conviene buscar donde no lo pidan",
+    r: `Buscá ahí, pero no frenes el inglés mientras tanto. No estás solo: de los ${nro(DATOS.n)} que se anotaron en la red, ${nro(ing("Básico").n || 0)} dicen tener inglés básico, el ${coma(ing("Básico").pct)}%. Donde se nota es en la tarifa: el que dice tener básico pide ${ing("Básico").mediana} dólares la hora y el conversacional ${ing("Conversacional").mediana}. Son ${DIF_INGLES} dólares por hora por algo que no es técnico. Y con experiencia te separa igual: entre los senior, solo el ${coma(flu("Senior").pct)}% lo tiene fluido. La meta no es hablar perfecto, es sostener una llamada de treinta minutos sin que el otro cambie de idioma.`,
+    mas: [],
+  },
+  {
     id: "quien-soy",
     q: "Quién escribe esto",
     r: "Candelaria Sanchez, founder de OpenGateHub. Entrevisto y selecciono developers de Latinoamérica para empresas que contratan en remoto, y los perfiles los miro yo, de a uno, sin filtros automáticos. Lo que voy viendo en cada CV lo cuento en Instagram, @candelaria.sanchezg.",
