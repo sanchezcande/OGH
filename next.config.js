@@ -48,9 +48,11 @@ const nextConfig = {
       { source: "/en/datos-developers-latam", destination: "/datos-developers-latam", permanent: false, locale: false },
       { source: "/en/como-conseguir-trabajo-de-developer", destination: "/como-conseguir-trabajo-de-developer", permanent: false, locale: false },
       { source: "/en/labsmail", destination: "/labsmail", permanent: false, locale: false },
-      // Automatización y calculadora salieron del sitio (05/10/2026): solo staff augmentation.
-      { source: "/services/workflow-automation", destination: "/", permanent: true },
-      { source: "/services/software-factory", destination: "/", permanent: true },
+      // El 05/10/2026 automatización y fábrica de software salieron del sitio y sus direcciones
+      // iban a la home. Desde el 04/12/2026 eso vuelve a existir, en una sola página, así que las
+      // direcciones viejas apuntan ahí y no a la home: lo que buscaba esa gente ahora está.
+      { source: "/services/workflow-automation", destination: "/services/proyectos", permanent: true },
+      { source: "/services/software-factory", destination: "/services/proyectos", permanent: true },
       { source: "/calculator", destination: "/", permanent: true },
       {
         source: "/discoverycall",

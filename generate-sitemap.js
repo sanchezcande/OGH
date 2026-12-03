@@ -8,6 +8,7 @@ const DOMAIN = "https://www.opengatehub.com";
 const bilingualPaths = [
   "/",
   "/services/staff-augmentation",
+  "/services/proyectos",
   "/contact-us",
   "/about-us",
   "/faqs",

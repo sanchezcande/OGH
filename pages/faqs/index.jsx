@@ -41,7 +41,7 @@ const COPY = {
         items: [
           {
             q: "Qué hace OpenGateHub?",
-            a: "Buscamos, entrevistamos y te presentamos developers senior, 100% remotos. Hoy es lo único que hacemos: staff augmentation y contratación de developers.",
+            a: "Lo principal es contratación: buscamos, entrevistamos y te presentamos developers senior, 100% remotos, en staff augmentation o en reclutamiento. También construimos proyectos y automatizaciones cerradas, cuando lo que necesitás no es sumar a alguien al equipo sino que algo quede hecho.",
           },
           {
             q: "Para quién es?",
@@ -49,11 +49,11 @@ const COPY = {
           },
           {
             q: "Cómo se cobra?",
-            a: "Hay dos formas. En una, el developer se suma a tu equipo y facturamos por mes. En la otra, cobramos la búsqueda y lo contratás directo. El número depende del perfil y lo vemos en la llamada.",
+            a: "Hay dos formas. Staff augmentation: el developer se suma a tu equipo y facturamos por mes. Reclutamiento: cobramos la búsqueda una sola vez y lo contratás vos, directo. El número depende del perfil y lo vemos en la llamada.",
           },
           {
             q: "Quién contrata al developer en cada caso?",
-            a: "Depende de la forma que elijas. Si se suma a tu equipo y facturamos por mes, trabaja con vos pero nos pagás a nosotros: no lo contratás vos. Si cobramos la búsqueda, lo contratás vos, directo. Cuál te conviene lo vemos en la llamada.",
+            a: "Depende de la forma que elijas. Si se suma a tu equipo y facturamos por mes, trabaja con vos pero nos pagás a nosotros: no lo contratás vos. Si cobramos la búsqueda, es un pago único y lo contratás vos, directo. Cuál te conviene lo vemos en la llamada.",
           },
         ],
       },
@@ -112,7 +112,7 @@ const COPY = {
         items: [
           {
             q: "What does OpenGateHub do?",
-            a: "We find, interview and present senior remote developers. Today it's the only thing we do: staff augmentation and developer hiring.",
+            a: "Hiring is the main thing: we find, interview and present senior remote developers, either as staff augmentation or as recruiting. We also build fixed-scope projects and automations, for when what you need is not another person on the team but something finished.",
           },
           {
             q: "Who is it for?",
@@ -120,11 +120,11 @@ const COPY = {
           },
           {
             q: "How do you charge?",
-            a: "There are two ways. In one, the developer joins your team and we bill monthly. In the other, we charge for the search and you hire them directly. The number depends on the profile, and we go over it on the call.",
+            a: "There are two ways. Staff augmentation: the developer joins your team and we bill monthly. Recruiting: we charge a one-time placement fee and you hire them directly. The number depends on the profile, and we go over it on the call.",
           },
           {
             q: "Who hires the developer in each case?",
-            a: "It depends on the way you choose. If they join your team and we bill monthly, they work with you but you pay us: you don't hire them yourself. If we charge for the search, you hire them directly. We go over which one suits you on the call.",
+            a: "It depends on the way you choose. If they join your team and we bill monthly, they work with you but you pay us: you don't hire them yourself. If we charge a one-time placement fee, you hire them directly. We go over which one suits you on the call.",
           },
         ],
       },

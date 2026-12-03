@@ -3,6 +3,8 @@ import Link from "next/link";
 import { Button, H2, Lead, Reveal, Section, Small, TextLink, Wrap, useLang } from "../../styles/kit";
 
 // Cierre de todas las páginas del sitio: un solo llamado, la llamada gratis de 20 minutos.
+// Una página que no vende contratación pisa el texto con props: la guía de entrevistas y "pocas
+// búsquedas" no tienen nada que ver con un proyecto cerrado. `secondary={null}` saca la guía.
 const COPY = {
   es: {
     title: "Antes de contratar, hablemos 20 minutos.",
@@ -20,8 +22,10 @@ const COPY = {
   },
 };
 
-const ClosingCall = ({ title, text }) => {
+const ClosingCall = ({ title, text, scarcity, secondary }) => {
   const copy = COPY[useLang()];
+  // undefined = el de siempre; null = sin guía. Por eso no alcanza con `secondary || copy.secondary`.
+  const guia = secondary === undefined ? copy.secondary : secondary;
 
   return (
     <Section $tone="ink">
@@ -35,13 +39,13 @@ const ClosingCall = ({ title, text }) => {
             {copy.cta}
           </Button>
           <Small $onInk style={{ marginTop: 20 }}>
-            {copy.scarcity}
+            {scarcity || copy.scarcity}
           </Small>
-          {copy.secondary && (
+          {guia && (
             <Small $onInk style={{ marginTop: 10 }}>
-              {copy.secondary.text}{" "}
-              <TextLink as={Link} href={copy.secondary.href} $onInk style={{ fontSize: "inherit" }}>
-                {copy.secondary.label}
+              {guia.text}{" "}
+              <TextLink as={Link} href={guia.href} $onInk style={{ fontSize: "inherit" }}>
+                {guia.label}
               </TextLink>
             </Small>
           )}

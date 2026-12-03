@@ -12,6 +12,7 @@ const COPY = {
         title: "Para empresas",
         links: [
           { label: "Contratar developers", href: "/services/staff-augmentation" },
+          { label: "Proyectos y automatizaciones", href: "/services/proyectos" },
           { label: "Nuestro filtro", href: "/#como-evaluamos" },
           { label: "Preguntas frecuentes", href: "/faqs" },
           { label: "Agendá tu llamada", href: "/contact-us" },
@@ -45,6 +46,7 @@ const COPY = {
         title: "For companies",
         links: [
           { label: "Staff augmentation", href: "/services/staff-augmentation" },
+          { label: "Projects and automation", href: "/services/proyectos" },
           { label: "Our filter", href: "/#como-evaluamos" },
           { label: "FAQ", href: "/faqs" },
           { label: "Book a call", href: "/contact-us" },

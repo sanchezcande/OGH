@@ -69,7 +69,8 @@ const COPY = {
         {
           tag: "Pago",
           name: "El servicio",
-          text: "Buscamos, filtramos y te presentamos developers senior que pasaron nuestro filtro técnico y humano. Se suman a tu equipo y facturamos por mes, o cobramos la búsqueda y lo contratás directo.",
+          text:
+            "Buscamos, filtramos y te presentamos developers senior que pasaron nuestro filtro técnico y humano. Después elegís: se suma a tu equipo y facturamos por mes, o cobramos la búsqueda una sola vez y lo contratás vos.",
           cta: "Ver cómo funciona",
           href: "/services/staff-augmentation",
         },
@@ -124,8 +125,33 @@ const COPY = {
         { title: "Definimos qué buscar", text: "Primero definimos qué tiene que demostrar la persona. Recién ahí empezamos a buscar." },
         { title: "Buscamos y filtramos", text: "Buscamos developers senior y cada uno pasa el filtro técnico y el humano." },
         { title: "Te presentamos a los mejores", text: "Conocés solo a los que pasaron los dos filtros. La decisión es tuya." },
-        { title: "Empieza a trabajar", text: "Se suma a tu equipo y facturamos por mes, o lo contratás directo y cobramos la búsqueda." },
+        {
+          title: "Empieza a trabajar",
+          text: "Se suma a tu equipo y facturamos por mes, o lo contratás vos y cobramos la búsqueda una sola vez.",
+        },
       ],
+    },
+    payment: {
+      eyebrow: "Cómo se paga",
+      title: "Dos formas, el mismo filtro",
+      intro:
+        "La búsqueda y las entrevistas son iguales en las dos. Lo que cambia es quién lo contrata y cómo se paga.",
+      cards: [
+        {
+          tag: "Por mes",
+          title: "Se suma a tu equipo",
+          text: "Trabaja con vos, en tu código y en tus rituales, pero el contrato es con nosotros. Vos no abrís sociedad en otro país, no liquidás sueldos y podés cortar cuando el proyecto cambia.",
+          fit: "Te conviene si necesitás capacidad ahora y no sabés si la vas a necesitar todo el año.",
+        },
+        {
+          tag: "Una sola vez",
+          title: "Lo contratás vos",
+          text: "Hacemos la búsqueda, la entrevista técnica y el filtro humano, y te presentamos a los que pasaron. Firmás vos, directo con la persona. Cobramos la búsqueda una vez y no hay nada mensual.",
+          fit: "Te conviene si lo querés adentro, en tu equipo y contratado por vos.",
+        },
+      ],
+      note: "Cuál te conviene sale de la llamada: depende de cuánto tiempo lo necesitás y de si querés la persona en tu nómina.",
+      cta: "Agendá tu llamada gratis",
     },
     team: {
       text: "Somos un equipo chico. Vas a hablar con personas, no con una plataforma.",
@@ -149,7 +175,7 @@ const COPY = {
       items: [
         {
           q: "Cuánto sale y cómo se cobra?",
-          a: "Hay dos modelos. En uno, el developer se suma a tu equipo y facturamos por mes. En el otro, cobramos la búsqueda y lo contratás directo. El número depende del perfil y lo vemos en la llamada.",
+          a: "Hay dos formas. Staff augmentation: el developer se suma a tu equipo y facturamos por mes. Reclutamiento: cobramos la búsqueda una sola vez y lo contratás vos, directo. El número depende del perfil y lo vemos en la llamada.",
         },
         { q: "Qué pasa si el developer no funciona?", a: "Lo reemplazamos sin costo." },
         { q: "Para quién no es?", a: "Si buscás perfiles junior, no somos nosotros. Trabajamos solo con developers senior." },
@@ -198,7 +224,8 @@ const COPY = {
         {
           tag: "Paid",
           name: "The service",
-          text: "We find, filter and present senior developers who passed our technical and human filter. They join your team and we bill monthly, or we charge for the search and you hire them directly.",
+          text:
+            "We find, filter and present senior developers who passed our technical and human filter. Then you choose: they join your team and we bill monthly, or we charge a one-time placement fee and you hire them yourself.",
           cta: "See how it works",
           href: "/services/staff-augmentation",
         },
@@ -253,8 +280,32 @@ const COPY = {
         { title: "We define what to look for", text: "First we define what the person has to prove. Only then do we start searching." },
         { title: "We search and filter", text: "We look for senior developers, and each one goes through the technical and the human filter." },
         { title: "We present the best", text: "You only meet the ones who passed both filters. The decision is yours." },
-        { title: "They start working", text: "They join your team and we bill monthly, or you hire them directly and we charge for the search." },
+        {
+          title: "They start working",
+          text: "They join your team and we bill monthly, or you hire them yourself and we charge a one-time placement fee.",
+        },
       ],
+    },
+    payment: {
+      eyebrow: "How you pay",
+      title: "Two ways, the same filter",
+      intro: "The search and the interviews are identical in both. What changes is who hires them and how you pay.",
+      cards: [
+        {
+          tag: "Monthly",
+          title: "They join your team",
+          text: "They work with you, in your codebase and your rituals, but the contract is with us. You don't open an entity in another country, you don't run payroll, and you can stop when the project changes.",
+          fit: "Worth it if you need capacity now and you don't know whether you'll need it all year.",
+        },
+        {
+          tag: "One-time fee",
+          title: "You hire them",
+          text: "We run the search, the technical interview and the human filter, and present the ones who passed. You sign directly with the person. We charge a one-time placement fee and there is nothing monthly.",
+          fit: "Worth it if you want them in-house, on your team and on your payroll.",
+        },
+      ],
+      note: "Which one suits you comes out of the call: it depends on how long you need them and whether you want the person on your payroll.",
+      cta: "Book your free call",
     },
     team: {
       text: "We're a small team. You'll talk to people, not a platform.",
@@ -278,7 +329,7 @@ const COPY = {
       items: [
         {
           q: "How much does it cost and how do you charge?",
-          a: "There are two models. In one, the developer joins your team and we bill monthly. In the other, we charge for the search and you hire them directly. The number depends on the profile, and we go over it on the call.",
+          a: "There are two ways. Staff augmentation: the developer joins your team and we bill monthly. Recruiting: we charge a one-time placement fee and you hire them directly. The number depends on the profile, and we go over it on the call.",
         },
         { q: "What if the developer doesn't work out?", a: "We replace them at no cost." },
         { q: "Who is this not for?", a: "If you're looking for junior profiles, we're not the right fit. We only work with senior developers." },
@@ -562,6 +613,31 @@ export default function HomePage() {
       </Section>
 
       {/* Con quién trabajamos: logos y casos, todos juntos */}
+      {/* Como se paga: los dos modelos, uno al lado del otro */}
+      <Section id="como-se-paga" $tone="alt">
+        <Wrap>
+          <Reveal>
+            <Eyebrow>{copy.payment.eyebrow}</Eyebrow>
+            <H2>{copy.payment.title}</H2>
+            <Lead style={{ marginTop: 24 }}>{copy.payment.intro}</Lead>
+          </Reveal>
+          <PayGrid as={Reveal}>
+            {copy.payment.cards.map((card) => (
+              <PayCard key={card.title}>
+                <Tag>{card.tag}</Tag>
+                <H3>{card.title}</H3>
+                <Body>{card.text}</Body>
+                <PayFit>{card.fit}</PayFit>
+              </PayCard>
+            ))}
+          </PayGrid>
+          <Small style={{ marginTop: 28, display: "block" }}>{copy.payment.note}</Small>
+          <TextLink as={Link} href="/contact-us" style={{ marginTop: 20 }}>
+            {copy.payment.cta} <span aria-hidden="true">→</span>
+          </TextLink>
+        </Wrap>
+      </Section>
+
       <Section id="clientes" style={{ borderTop: `1px solid ${color.line}` }}>
         <Wrap>
           <Reveal>
@@ -949,6 +1025,44 @@ const AudienceCard = styled(Link)`
   &:hover .cta {
     color: ${color.accent};
   }
+`;
+
+const PayGrid = styled.div`
+  margin-top: 48px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 24px;
+
+  ${mq.tablet} {
+    grid-template-columns: 1fr;
+  }
+`;
+
+const PayCard = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: clamp(28px, 3.5vw, 44px);
+  border: 1px solid ${color.line};
+  border-radius: 4px;
+  background: ${color.paper};
+
+  ${H3} {
+    font-size: clamp(1.4rem, 2.1vw, 1.75rem);
+  }
+
+  ${Body} {
+    flex: 1;
+  }
+`;
+
+const PayFit = styled.p`
+  margin: 0;
+  padding-top: 14px;
+  border-top: 1px solid ${color.line};
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.5;
 `;
 
 const Questions = styled.ol`
