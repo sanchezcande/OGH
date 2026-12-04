@@ -6,6 +6,7 @@ import SEO from "../src/components/SEO/SEO";
 import ClosingCall from "../src/components/ClosingCall/ClosingCall";
 import IndiceSecciones from "../src/components/IndiceSecciones/IndiceSecciones";
 import { SECCIONES_HOME } from "../lib/seccionesHome";
+import DATOS from "../data/datos-devs.json";
 import {
   Body,
   Button,
@@ -43,9 +44,9 @@ const COPY = {
       secondary: { text: "Guía gratis:", label: "9 preguntas para entrevistar a un developer", href: "/preguntas" },
       note: "Gratis, 20 minutos. Tomamos pocas búsquedas a la vez.",
       assurances: [
+        { title: "Más de {senior} senior en la red", text: "Senior, lead o architect, 100% remotos." },
         { title: "Evaluados por ingenieros", text: "No por reclutadores: por gente que programa." },
-        { title: "Senior y 100% remoto", text: "Es el perfil con el que más trabajamos." },
-        { title: "Calidad garantizada", text: "Solo te presentamos a quien contrataríamos nosotros." },
+        { title: "Más de {mes} nuevos por mes", text: "Tu búsqueda no arranca de cero." },
       ],
     },
     offer: {
@@ -205,9 +206,9 @@ const COPY = {
       secondary: null,
       note: "Free, 20 minutes. We take on few searches at a time.",
       assurances: [
+        { title: "Over {senior} senior developers", text: "Senior, lead or architect, all fully remote." },
         { title: "Vetted by engineers", text: "Not by recruiters: by people who code." },
-        { title: "Senior and fully remote", text: "It's the profile we work with most." },
-        { title: "Guaranteed quality", text: "We only present people we'd hire ourselves." },
+        { title: "Over {mes} join every month", text: "Your search doesn't start from zero." },
       ],
     },
     offer: {
@@ -347,6 +348,20 @@ const COPY = {
   },
 };
 
+// Los dos numeros del hero salen de data/datos-devs.json, el mismo archivo que
+// /datos-developers-latam, que rearma `node scripts/datos_devs.mjs` desde la base. Asi no hay una
+// cifra escrita a mano que se pone vieja sin que nadie se entere.
+//
+// Van al piso de 50 y con un "mas de" adelante a proposito: entre dos corridas del script la red
+// solo crece, asi que el numero redondeado sigue siendo verdad aunque el archivo tenga una semana.
+// El ritmo mensual es el de los ultimos 30 dias, no el promedio de toda la vida de la base, que
+// dice mas de lo que entra hoy.
+const piso = (n) => Math.floor(n / 50) * 50;
+const SENIOR_EN_LA_RED = piso(
+  DATOS.seniority.filter((s) => ["Senior", "Lead", "Architect"].includes(s.que)).reduce((t, s) => t + s.n, 0)
+);
+const ALTAS_POR_MES = piso(DATOS.ultimos30);
+
 const TEAM = [
   { name: "Gustavo", src: "/team/gus.jpg" },
   { name: "Javier", src: "/team/javi.jpg" },
@@ -468,7 +483,9 @@ export default function HomePage() {
           <Assurances>
             {copy.hero.assurances.map((item) => (
               <li key={item.title}>
-                <strong>{item.title}</strong>
+                <strong>
+                  {item.title.replace("{senior}", SENIOR_EN_LA_RED).replace("{mes}", ALTAS_POR_MES)}
+                </strong>
                 <span>{item.text}</span>
               </li>
             ))}

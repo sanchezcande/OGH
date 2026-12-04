@@ -9,8 +9,11 @@ const CARPETAS = ["pages", "src/components", "src/locales"];
 // /labsmail es la página de un producto propio que se decidió dejar: no se revisa acá.
 const SALTEAR = [/^pages\/labsmail\.jsx$/];
 
+// La palabra "automatizacion" estuvo prohibida entre el 05/10/2026 y el 04/12/2026, cuando el
+// sitio vendia solo staff augmentation. Volvio a ser un servicio (pages/services/proyectos.jsx),
+// asi que la regla salio: marcaba 38 lineas legitimas y a un check que grita siempre nadie lo mira.
+// Lo que esta regla cuida de verdad son las cifras que nadie confirmo, que siguen todas abajo.
 const PROHIBIDO = [
-  [/automat/i, "automatización"],
   [/\bn8n\b/i, "n8n"],
   [/\/calculator\b/, "enlace a la calculadora"],
   [/9[.,]7\s*\/\s*10|\b9[.,]7\b.{0,12}(CSAT|satisf)/i, "9.7 de satisfacción"],

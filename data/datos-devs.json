@@ -1,10 +1,11 @@
 {
- "generado": "2026-12-01",
- "n": 847,
+ "generado": "2026-12-04",
+ "n": 859,
+ "ultimos30": 213,
  "desde": "2026-09-04",
- "hasta": "2026-11-30",
+ "hasta": "2026-12-03",
  "tarifa": {
-  "n": 774,
+  "n": 785,
   "mediana": 25,
   "p10": 10,
   "p90": 40
@@ -19,24 +20,24 @@
   },
   {
    "nivel": "Semi-senior",
-   "n": 233,
-   "mediana": 25,
+   "n": 238,
+   "mediana": 23,
    "p25": 15,
    "p75": 30
   },
   {
    "nivel": "Senior",
-   "n": 211,
+   "n": 216,
    "mediana": 25,
    "p25": 22,
    "p75": 30
   },
   {
    "nivel": "Architect",
-   "n": 20,
-   "mediana": 34,
+   "n": 21,
+   "mediana": 35,
    "p25": 30,
-   "p75": 42
+   "p75": 50
   },
   {
    "nivel": "Lead",
@@ -49,19 +50,19 @@
  "ingles": [
   {
    "nivel": "Básico",
-   "n": 297,
-   "pct": 35.1,
+   "n": 301,
+   "pct": 35,
    "mediana": 20
   },
   {
    "nivel": "Conversacional",
-   "n": 342,
+   "n": 347,
    "pct": 40.4,
    "mediana": 25
   },
   {
    "nivel": "Fluido",
-   "n": 208,
+   "n": 211,
    "pct": 24.6,
    "mediana": 25
   }
@@ -75,15 +76,15 @@
   },
   {
    "nivel": "Semi-senior",
-   "fluido": 46,
-   "total": 254,
+   "fluido": 47,
+   "total": 260,
    "pct": 18.1
   },
   {
    "nivel": "Senior",
-   "fluido": 90,
-   "total": 240,
-   "pct": 37.5
+   "fluido": 92,
+   "total": 245,
+   "pct": 37.6
   },
   {
    "nivel": "Lead",
@@ -94,29 +95,29 @@
   {
    "nivel": "Architect",
    "fluido": 7,
-   "total": 22,
-   "pct": 31.8
+   "total": 23,
+   "pct": 30.4
   }
  ],
  "situacion": [
   {
    "que": "Buscando activamente",
-   "n": 446,
-   "pct": 52.7
+   "n": 454,
+   "pct": 52.9
   },
   {
    "que": "Abierto a ofertas",
-   "n": 174,
+   "n": 176,
    "pct": 20.5
   },
   {
    "que": "Empleado pero escucho",
-   "n": 144,
-   "pct": 17
+   "n": 145,
+   "pct": 16.9
   },
   {
    "que": "Freelance con capacidad",
-   "n": 83,
+   "n": 84,
    "pct": 9.8
   }
  ],
@@ -127,11 +128,11 @@
   },
   {
    "que": "Semi-senior",
-   "n": 254
+   "n": 260
   },
   {
    "que": "Senior",
-   "n": 240
+   "n": 245
   },
   {
    "que": "Lead",
@@ -139,13 +140,13 @@
   },
   {
    "que": "Architect",
-   "n": 22
+   "n": 23
   }
  ],
  "experiencia": [
   {
    "que": "2 a 4",
-   "n": 269
+   "n": 274
   },
   {
    "que": "Menos de 2",
@@ -153,28 +154,28 @@
   },
   {
    "que": "5 a 8",
-   "n": 172
+   "n": 176
   },
   {
    "que": "Más de 8",
-   "n": 166
+   "n": 169
   }
  ],
  "dedicacion": [
   {
    "que": "Full-time",
-   "n": 622,
-   "pct": 73.4
+   "n": 633,
+   "pct": 73.7
   },
   {
    "que": "Depende del proyecto",
-   "n": 133,
-   "pct": 15.7
+   "n": 134,
+   "pct": 15.6
   },
   {
    "que": "Medio tiempo",
    "n": 73,
-   "pct": 8.6
+   "pct": 8.5
   },
   {
    "que": "Algunas horas",
@@ -185,7 +186,7 @@
  "roles": [
   {
    "que": "Full-stack",
-   "n": 250
+   "n": 255
   },
   {
    "que": "Backend",
@@ -193,15 +194,15 @@
   },
   {
    "que": "Frontend",
-   "n": 144
+   "n": 147
   },
   {
    "que": "Data / AI",
-   "n": 60
+   "n": 61
   },
   {
    "que": "Otro",
-   "n": 44
+   "n": 45
   },
   {
    "que": "Product Owner / PM",
@@ -212,16 +213,16 @@
    "n": 22
   },
   {
+   "que": "Mobile",
+   "n": 22
+  },
+  {
    "que": "Product Designer",
    "n": 22
   },
   {
-   "que": "Mobile",
-   "n": 21
-  },
-  {
    "que": "DevOps",
-   "n": 20
+   "n": 21
   },
   {
    "que": "Technical Writer",

@@ -3,6 +3,7 @@ import Link from "next/link";
 import styled from "styled-components";
 import SEO from "../../src/components/SEO/SEO";
 import ClosingCall from "../../src/components/ClosingCall/ClosingCall";
+import DATOS from "../../data/datos-devs.json";
 import {
   Body,
   Button,
@@ -41,6 +42,7 @@ const COPY = {
       cta: "Agendá tu llamada gratis",
       note: "Gratis, 20 minutos. Tomamos pocas búsquedas a la vez.",
       facts: [
+        { label: "Cuántos hay", text: "Más de {senior} senior, lead o architect en la red, y entran más de {mes} por mes." },
         { label: "Quién entrevista", text: "Nosotros, antes de presentarte a nadie." },
         { label: "Cómo trabajan", text: "100% remoto. Sobre todo developers senior." },
         { label: "Cómo se cobra", text: "Por mes si se suma a tu equipo. Por la búsqueda si lo contratás directo." },
@@ -190,6 +192,7 @@ const COPY = {
       cta: "Book your free call",
       note: "Free, 20 minutes. We take on few searches at a time.",
       facts: [
+        { label: "How many there are", text: "Over {senior} senior, lead or architect in the network, and over {mes} join every month." },
         { label: "Who interviews", text: "We do, before anyone is presented to you." },
         { label: "How they work", text: "Fully remote. Senior developers only." },
         { label: "How we charge", text: "Monthly if they join your team. For the search if you hire them directly." },
@@ -339,6 +342,17 @@ const serviceSchema = {
   },
 };
 
+// Los dos numeros salen de data/datos-devs.json, que rearma `node scripts/datos_devs.mjs` desde
+// la base. Al piso de 50 y con "mas de" adelante: la red solo crece, asi que el numero sigue
+// siendo verdad aunque el archivo tenga una semana. Igual que en la home.
+const piso = (n) => Math.floor(n / 50) * 50;
+const SENIOR_EN_LA_RED = piso(
+  DATOS.seniority.filter((s) => ["Senior", "Lead", "Architect"].includes(s.que)).reduce((t, s) => t + s.n, 0)
+);
+const ALTAS_POR_MES = piso(DATOS.ultimos30);
+const conNumeros = (texto) =>
+  texto.replace("{senior}", SENIOR_EN_LA_RED).replace("{mes}", ALTAS_POR_MES);
+
 const pad = (i) => String(i + 1).padStart(2, "0");
 
 export default function StaffAugmentationPage() {
@@ -369,7 +383,7 @@ export default function StaffAugmentationPage() {
               {copy.hero.facts.map((fact) => (
                 <div key={fact.label}>
                   <dt>{fact.label}</dt>
-                  <dd>{fact.text}</dd>
+                  <dd>{conNumeros(fact.text)}</dd>
                 </div>
               ))}
             </Facts>

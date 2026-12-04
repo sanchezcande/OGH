@@ -61,6 +61,12 @@ const situacion = (await sql`
   SELECT situacion AS que, count(*)::int AS n FROM red_devs
   WHERE situacion IS NOT NULL AND situacion <> '' GROUP BY 1 ORDER BY 2 DESC`).rows;
 
+// Altas de los ultimos 30 dias. La home dice con esto que una busqueda no arranca de cero, y
+// tiene que ser el ritmo de AHORA: el promedio de toda la vida de la base lo deja viejo al reves,
+// diciendo mas de lo que entra hoy.
+const ultimos30 = Number((await sql`
+  SELECT count(*)::int AS n FROM red_devs WHERE creado > now() - interval '30 days'`).rows[0].n);
+
 const seniority = (await sql`
   SELECT seniority AS que, count(*)::int AS n FROM red_devs
   WHERE seniority IS NOT NULL GROUP BY 1 ORDER BY 2 DESC`).rows;
@@ -93,6 +99,7 @@ const salida = {
   // pagina diria que se actualizo ayer.
   generado: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10),
   n: N,
+  ultimos30,
   desde: total.desde, // texto desde la base: como Date, en Bali toISOString() lo corre un dia para atras
   hasta: total.hasta,
   tarifa: { n: num(tarifaGlobal.n), mediana: num(tarifaGlobal.mediana), p10: num(tarifaGlobal.p10), p90: num(tarifaGlobal.p90) },

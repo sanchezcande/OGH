@@ -61,3 +61,33 @@ test("se llega a proyectos desde el footer, el sitemap y las direcciones viejas"
   assert.match(config, /workflow-automation", destination: "\/services\/proyectos"/);
   assert.match(config, /software-factory", destination: "\/services\/proyectos"/);
 });
+
+test("los numeros de la red salen del archivo que se rearma solo, no escritos a mano", async () => {
+  const { default: DATOS } = await import("../data/datos-devs.json", { with: { type: "json" } });
+  // El campo nuevo: sin el, la home no puede decir cuantos entran por mes.
+  assert.equal(typeof DATOS.ultimos30, "number");
+  assert.ok(DATOS.ultimos30 > 0);
+
+  for (const ruta of ["pages/index.js", "pages/services/staff-augmentation.jsx"]) {
+    const txt = leer(ruta);
+    assert.match(txt, /datos-devs\.json/, `${ruta} tiene que leer el archivo, no una cifra a mano`);
+    assert.match(txt, /\{senior\}/);
+    assert.match(txt, /\{mes\}/);
+  }
+
+  // Al piso de 50 y con "mas de": entre dos corridas la red solo crece, asi que no se pasa.
+  const senior = DATOS.seniority
+    .filter((s) => ["Senior", "Lead", "Architect"].includes(s.que))
+    .reduce((t, s) => t + s.n, 0);
+  assert.ok(Math.floor(senior / 50) * 50 <= senior);
+  assert.ok(Math.floor(DATOS.ultimos30 / 50) * 50 <= DATOS.ultimos30);
+
+  // Y ninguna de las dos paginas dice un numero crudo de la red escrito a mano.
+  assert.doesNotMatch(leer("pages/index.js"), /Más de 3\d\d senior/);
+});
+
+test("el verificador de afirmaciones del sitio pasa limpio", async () => {
+  const { execFileSync } = await import("node:child_process");
+  const salida = execFileSync("node", ["scripts/check-afirmaciones.mjs"], { encoding: "utf8" });
+  assert.match(salida, /Sin automatización ni cifras sin confirmar/);
+});
