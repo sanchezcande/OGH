@@ -14,8 +14,9 @@
 // después reservaba una llamada se iba con la mitad de precio. Desde hoy hay un solo precio: el de
 // `ofertaVigente()` de lib/diaUno, y lo que cobra este link es su `primerPago`, igual que Día Uno.
 //   /api/pagar-1a1                      → el primer pago de la oferta vigente, al dólar del momento
-//   /api/pagar-1a1?codigo=incentivo     → los 473, hasta el martes 23/12 19:00 ART (los tres lugares de Navidad)
-//   /api/pagar-1a1?incentivo            → lo mismo, por si lo escribe corto
+//   /api/pagar-1a1?codigo=regalo        → los 473, hasta el martes 23/12 19:00 ART (los tres lugares de Navidad)
+//   /api/pagar-1a1?regalo               → lo mismo, por si lo escribe corto
+//   /api/pagar-1a1?codigo=incentivo     → igual que regalo: es el nombre viejo y los links que anden dando vueltas valen
 //
 // El código nació el 3/12 porque el 2 a la noche ella dijo 473 en dos llamadas (Sergio y Lucas, que
 // llegó tres veces al checkout): palabra dada es palabra dada. Desde el 9/12 sigue vivo por otro
@@ -29,8 +30,11 @@
 // Config en Vercel: MP_ACCESS_TOKEN, el mismo de pagar-pesos. Ya no hay precios cargados a mano
 // (MP_PRECIO_1A1_LISTA_ARS y MP_PRECIO_1A1_INCENTIVO_ARS quedaron sin uso y se pueden borrar).
 //
-// FALTA Y LO HACE ELLA: Gumroad sigue en 773 con el código INCENTIVO. Es el camino en dólares y el
-// respaldo de acá, así que mientras no lo cambie conviven los dos precios para el que paga en USD.
+// 09/12: Gumroad quedó en 946 con el código REGALO del 50%, que lo deja en 473, limitado a 3 usos y
+// vencido el 23/12 a las 14:00 PST (las 19:00 de Argentina). Cande: "subí el precio en gumroad y hacele
+// un codigo descuento que sea: REGALO del 50%". Así el 50% que dice el agente por chat es verdad y los
+// tres lugares los cuenta Gumroad solo. El código viejo INCENTIVO quedó en 473 de rebaja fija, que
+// sobre 946 da el mismo precio: un link viejo no cobra de más.
 //
 // Si MercadoPago no contesta, va al checkout en dólares de Gumroad: nadie que ya decidió se queda sin
 // dónde pagar.
@@ -64,13 +68,17 @@ export function usdACobrar(codigo, ahora = Date.now()) {
 }
 
 /** El único código que existe hoy. Se escribe igual que el de Gumroad para no tener dos palabras. */
-export const CODIGO = "incentivo";
+export const CODIGO = "regalo";
+// El mismo nombre que el código de Gumroad, para que ella no tenga que acordarse de dos palabras.
+// "incentivo" es como se llamaba hasta el 9/12 y sigue valiendo: hay links viejos dando vueltas
+// (Lucas Alonso y Gustavo Benítez tienen el suyo) y ninguno tiene que cobrar de más.
+const CODIGOS = [CODIGO, "incentivo"];
 
 /** ¿Viene con el código puesto? Vale `?codigo=incentivo` y también `?incentivo` a secas. */
 export function conCodigo(query) {
   const q = query || {};
   const valor = String(q.codigo ?? q.code ?? "").trim().toLowerCase();
-  return valor === CODIGO || Object.prototype.hasOwnProperty.call(q, CODIGO);
+  return CODIGOS.some((c) => valor === c || Object.prototype.hasOwnProperty.call(q, c));
 }
 const LISTO = "https://docs.google.com/document/d/16OGpF3zBge4MKWxPW12FGJUdU7XMBmcQ-2zzfVahy2I/edit";
 const DOLARES = "https://sanchezgcandelaria.gumroad.com/l/trabajo-en-4-semanas";

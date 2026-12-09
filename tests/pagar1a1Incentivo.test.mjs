@@ -60,10 +60,10 @@ test("sin codigo cobra el precio de lista, no los 473 del codigo", async () => {
 });
 
 test("con el codigo cobra los 473 y queda anotado en la referencia", async () => {
-  for (const query of [{ codigo: "incentivo" }, { codigo: "INCENTIVO" }, { incentivo: "" }]) {
+  for (const query of [{ codigo: "regalo" }, { codigo: "REGALO" }, { regalo: "" }, { codigo: "incentivo" }]) {
     const { pedido } = await correr(query);
     assert.equal(pedido.items[0].unit_price, CON_CODIGO);
-    assert.match(pedido.external_reference, /^1a1-pesos-incentivo-\d+$/);
+    assert.match(pedido.external_reference, /^1a1-pesos-regalo-\d+$/);
   }
 });
 
@@ -84,16 +84,19 @@ test("el codigo nunca cobra MAS que el precio de lista", () => {
 });
 
 test("la palabra es la misma que la de Gumroad", () => {
-  assert.equal(CODIGO, "incentivo");
-  assert.equal(conCodigo({ codigo: " Incentivo " }), true);
-  assert.equal(conCodigo({ codigo: "incentivos" }), false);
+  // 09/12: la palabra es REGALO, la del código de Gumroad. "incentivo", el nombre de hasta el 9/12,
+  // sigue valiendo porque hay links viejos en manos de gente a la que ella ya les prometió el precio.
+  assert.equal(CODIGO, "regalo");
+  assert.equal(conCodigo({ codigo: " Regalo " }), true);
+  assert.equal(conCodigo({ codigo: "incentivo" }), true);
+  assert.equal(conCodigo({ codigo: "regalos" }), false);
   assert.equal(conCodigo({ codigo: "otra" }), false);
   assert.equal(conCodigo({}), false);
 });
 
 test("si MercadoPago se cae, el del codigo cae en Gumroad CON el descuento", async () => {
-  const conYa = await correr({ codigo: "incentivo" }, { cae: true });
-  assert.equal(conYa.destino, "https://sanchezgcandelaria.gumroad.com/l/trabajo-en-4-semanas/incentivo");
+  const conYa = await correr({ codigo: "regalo" }, { cae: true });
+  assert.equal(conYa.destino, "https://sanchezgcandelaria.gumroad.com/l/trabajo-en-4-semanas/regalo");
   const sin = await correr({}, { cae: true });
   assert.equal(sin.destino, "https://sanchezgcandelaria.gumroad.com/l/trabajo-en-4-semanas");
 });
