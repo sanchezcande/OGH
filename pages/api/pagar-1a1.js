@@ -14,9 +14,10 @@
 // después reservaba una llamada se iba con la mitad de precio. Desde hoy hay un solo precio: el de
 // `ofertaVigente()` de lib/diaUno, y lo que cobra este link es su `primerPago`, igual que Día Uno.
 //   /api/pagar-1a1                      → el primer pago de la oferta vigente, al dólar del momento
-//   /api/pagar-1a1?codigo=regalo        → los 473, hasta el martes 23/12 19:00 ART (los tres lugares de Navidad)
+//   /api/pagar-1a1?codigo=regalo        → los 800, hasta el martes 23/12 19:00 ART (los tres lugares de Navidad)
 //   /api/pagar-1a1?regalo               → lo mismo, por si lo escribe corto
-//   /api/pagar-1a1?codigo=incentivo     → igual que regalo: es el nombre viejo y los links que anden dando vueltas valen
+//   /api/pagar-1a1?codigo=incentivo     → los 473, el nombre viejo: los links que ya están en manos de alguien
+//                                         siguen cobrando lo que ella le prometió a esa persona
 //
 // El código nació el 3/12 porque el 2 a la noche ella dijo 473 en dos llamadas (Sergio y Lucas, que
 // llegó tres veces al checkout): palabra dada es palabra dada. Desde el 9/12 sigue vivo por otro
@@ -30,11 +31,12 @@
 // Config en Vercel: MP_ACCESS_TOKEN, el mismo de pagar-pesos. Ya no hay precios cargados a mano
 // (MP_PRECIO_1A1_LISTA_ARS y MP_PRECIO_1A1_INCENTIVO_ARS quedaron sin uso y se pueden borrar).
 //
-// 09/12: Gumroad quedó en 946 con el código REGALO del 50%, que lo deja en 473, limitado a 3 usos y
-// vencido el 23/12 a las 14:00 PST (las 19:00 de Argentina). Cande: "subí el precio en gumroad y hacele
-// un codigo descuento que sea: REGALO del 50%". Así el 50% que dice el agente por chat es verdad y los
-// tres lugares los cuenta Gumroad solo. El código viejo INCENTIVO quedó en 473 de rebaja fija, que
-// sobre 946 da el mismo precio: un link viejo no cobra de más.
+// 09/12: Gumroad va con el código REGALO del 50%, limitado a 3 usos y vencido el 23/12 a las 14:00 PST
+// (las 19:00 de Argentina). Cande: "subí el precio en gumroad y hacele un codigo descuento que sea:
+// REGALO del 50%". Así el 50% que dice el agente por chat es verdad y los tres lugares los cuenta
+// Gumroad solo: el producto vale el DOBLE de la entrada (entrada 800 → producto 1.600). El código
+// viejo INCENTIVO queda con la rebaja fija que deja los 473, que es lo que ella prometió en las
+// llamadas del 2/12: un link que ya está en manos de alguien no cobra de más.
 //
 // Si MercadoPago no contesta, va al checkout en dólares de Gumroad: nadie que ya decidió se queda sin
 // dónde pagar.
@@ -46,44 +48,59 @@ const SITIO = "https://www.opengatehub.com";
 const CUOTAS = 12;
 
 /**
- * Hasta cuándo cobra 473 el link con el código.
+ * Hasta cuándo cobran menos que la lista los links con código.
  *
- * 09/12/2026, Cande: en Londres y con la Navidad encima abre TRES lugares a 473 + 500 con el primer
- * sueldo, el precio que escucharon en las llamadas de noviembre. Decidido por ella después de ver que
- * la ventana de fundador (1.000 de entrada) hizo 13 clicks, 2 checkouts y cero pagos, y que las cuatro
- * ventas del 1 a 1 entraron todas con una entrada de 150 a 473. Cierra el martes 23 a las 19:00 ART:
- * cae después del aguinaldo (se paga antes del 18) y antes de Navidad, y a las 19:00 en punto el link
- * vuelve solo al precio de lista, igual que pasó el 3/12, sin que nadie se acuerde de tocar nada.
+ * 09/12/2026, Cande: en Londres y con la Navidad encima abre TRES lugares, y la entrada la fija ella
+ * en 800 ("me haces el link de 800????") después de haber dicho mil y mil. Cierra el martes 23 a las
+ * 19:00 ART: cae después del aguinaldo (se paga antes del 18) y antes de Navidad, y a las 19:00 en
+ * punto los links vuelven solos al precio de lista, igual que pasó el 3/12, sin que nadie se acuerde
+ * de tocar nada.
  *
- * El tope de tres lo lleva Gumroad con su propio inventario ("5 left" el 09/12: lo baja ella a 3).
+ * El tope de tres lo lleva Gumroad con su propio inventario y con los 3 usos del código.
  */
 export const FIN_INCENTIVO = Date.parse("2026-12-23T19:00:00-03:00");
-const USD_INCENTIVO = 473;
 
-/** Cuántos dólares cobra este link ahora, con o sin el código. */
-export function usdACobrar(codigo, ahora = Date.now()) {
-  const primerPago = ofertaVigente(ahora).primerPago;
-  if (codigo && ahora < FIN_INCENTIVO) return Math.min(USD_INCENTIVO, primerPago);
-  return primerPago;
-}
+/**
+ * Cuánto cobra de entrada cada palabra. Son DOS precios a propósito, no un typo:
+ *
+ *   regalo    → 800, los tres lugares de Navidad que abrió el 09/12.
+ *   incentivo → 473, el nombre de hasta el 9/12. Lucas Alonso y Gustavo Benítez tienen su link y a
+ *               ellos ella les dijo 473 en la llamada: palabra dada es palabra dada, y un link que
+ *               ya salió no puede empezar a cobrar más caro de un día para el otro.
+ *
+ * El que no trae ninguna palabra paga el primer pago de la oferta vigente (lib/diaUno).
+ */
+const PRECIOS = { regalo: 800, incentivo: 473 };
 
-/** El único código que existe hoy. Se escribe igual que el de Gumroad para no tener dos palabras. */
+/** La palabra de hoy, la que ella dice en la llamada y la que está en Gumroad. */
 export const CODIGO = "regalo";
-// El mismo nombre que el código de Gumroad, para que ella no tenga que acordarse de dos palabras.
-// "incentivo" es como se llamaba hasta el 9/12 y sigue valiendo: hay links viejos dando vueltas
-// (Lucas Alonso y Gustavo Benítez tienen el suyo) y ninguno tiene que cobrar de más.
-const CODIGOS = [CODIGO, "incentivo"];
+const CODIGOS = Object.keys(PRECIOS);
 
-/** ¿Viene con el código puesto? Vale `?codigo=incentivo` y también `?incentivo` a secas. */
-export function conCodigo(query) {
+/** Qué palabra trae el link, o "" si no trae ninguna. Vale `?codigo=regalo` y `?regalo` a secas. */
+export function codigoDe(query) {
   const q = query || {};
   const valor = String(q.codigo ?? q.code ?? "").trim().toLowerCase();
-  return CODIGOS.some((c) => valor === c || Object.prototype.hasOwnProperty.call(q, c));
+  return CODIGOS.find((c) => valor === c || Object.prototype.hasOwnProperty.call(q, c)) || "";
+}
+
+/** ¿Viene con código puesto? */
+export function conCodigo(query) {
+  return Boolean(codigoDe(query));
+}
+
+/** Cuántos dólares cobra este link ahora. `codigo` es la palabra (o true, que es la de hoy). */
+export function usdACobrar(codigo, ahora = Date.now()) {
+  const primerPago = ofertaVigente(ahora).primerPago;
+  const palabra = codigo === true ? CODIGO : String(codigo || "");
+  const usd = PRECIOS[palabra];
+  if (usd && ahora < FIN_INCENTIVO) return Math.min(usd, primerPago);
+  return primerPago;
 }
 const LISTO = "https://docs.google.com/document/d/16OGpF3zBge4MKWxPW12FGJUdU7XMBmcQ-2zzfVahy2I/edit";
 const DOLARES = "https://sanchezgcandelaria.gumroad.com/l/trabajo-en-4-semanas";
-// El mismo producto con el código aplicado: el que vino con descuento no cae en el precio de lista.
-const DOLARES_INCENTIVO = `${DOLARES}/${CODIGO}`;
+// El mismo producto con SU código aplicado: el que vino con descuento no cae en el precio de lista,
+// y el que trae el código viejo cae en el viejo, que es el que le deja su precio.
+const enDolaresCon = (codigo) => (codigo ? `${DOLARES}/${codigo}` : DOLARES);
 const VENTAS = { token: process.env.TELEGRAM_BOT_VENTAS, chat: process.env.TELEGRAM_CHAT_VENTAS };
 
 async function caida(motivo, detalle, codigo) {
@@ -91,7 +108,7 @@ async function caida(motivo, detalle, codigo) {
     await avisar("Alguien quiso pagar el 1 a 1 en pesos y no pudo", {
       "Qué pasó": motivo,
       ...(detalle ? { Detalle: detalle } : {}),
-      ...(codigo ? { Código: CODIGO } : {}),
+      ...(codigo ? { Código: codigo } : {}),
       "Mientras tanto": codigo
         ? "lo mandé al checkout en dólares con el descuento puesto"
         : "lo mandé al checkout en dólares",
@@ -101,11 +118,11 @@ async function caida(motivo, detalle, codigo) {
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
-  const codigo = conCodigo(req.query);
+  const codigo = codigoDe(req.query);
   const usd = usdACobrar(codigo);
   const dolar = await dolarOficial();
   const precio = enPesos(usd, dolar.valor);
-  const aDolares = codigo ? DOLARES_INCENTIVO : DOLARES;
+  const aDolares = enDolaresCon(codigo);
   if (dolar.respaldo) await caida(`la cotización del dólar no llegó (${dolar.motivo})`, `cobré ${precio} pesos con el dólar de respaldo`, codigo);
   const token = process.env.MP_ACCESS_TOKEN;
   if (!token) {
@@ -121,7 +138,7 @@ export default async function handler(req, res) {
       body: JSON.stringify({
         items: [{
           title: "Conseguí trabajo de dev en 4 semanas",
-          description: codigo && usd === USD_INCENTIVO
+          description: codigo && usd < ofertaVigente().primerPago
             ? `Acompañamiento 1 a 1 con Cande · primer pago de USD ${usd}, con el incentivo aplicado`
             : `Acompañamiento 1 a 1 con Cande · primer pago de USD ${usd}`,
           quantity: 1,
@@ -134,7 +151,7 @@ export default async function handler(req, res) {
         back_urls: { success: LISTO, pending: `${SITIO}/`, failure: `${SITIO}/` },
         auto_return: "approved",
         statement_descriptor: "OPENGATEHUB",
-        external_reference: `1a1-pesos-${codigo ? CODIGO + "-" : ""}${Date.now()}`,
+        external_reference: `1a1-pesos-${codigo ? codigo + "-" : ""}${Date.now()}`,
       }),
     });
     const d = await r.json().catch(() => ({}));
