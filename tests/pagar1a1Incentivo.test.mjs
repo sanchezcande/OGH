@@ -1,29 +1,45 @@
 // El link de pago en pesos del 1 a 1 y su código INCENTIVO (30/11/2026).
 //
 // Lo que no puede fallar:
-//   - que el precio de lista salga con los 773 USD y NO con los 473 viejos (el 30/11 el producto
-//     subió en Gumroad y el link de pesos se quedó cobrando el precio con el descuento puesto para
-//     todo el mundo, que es exactamente lo que este archivo existe para que no vuelva a pasar);
+//   - que sin el código salga el primer pago de la oferta vigente y NO los 473 del código (el 30/11
+//     el producto subió en Gumroad y el link de pesos se quedó cobrando el precio con el descuento
+//     puesto para todo el mundo, que es exactamente lo que este archivo existe para que no vuelva
+//     a pasar);
+//   - que el código deje de valer a la hora en que ella dijo que cierra, sin que nadie toque nada;
 //   - que la palabra del descuento sea la MISMA que la de Gumroad, porque ella dice una sola en la
 //     llamada;
-//   - que si MercadoPago se cae, el que vino con el código no termine pagando 773 en dólares.
+//   - que si MercadoPago se cae, el que vino con el código no termine pagando el precio de lista
+//     en dólares.
+//
+// 09/12/2026: los dos primeros tests estaban en rojo desde el 3/12 y nadie lo vio. Tenían los 773 de
+// lista escritos a mano (ella los subió a 2.250 el 3/12), les faltaba el redondeo al millar de
+// enPesos y no tapaban dolarapi.com, así que el endpoint se iba por el dólar de respaldo y el número
+// nunca podía dar. Ahora los precios salen de ofertaVigente() y el dólar está tapado en 1.600: si
+// ella cambia un precio, el test lo sigue; si alguien rompe el circuito, se cae de verdad.
 import { respuesta } from "./dobles/preparar.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
 process.env.MP_ACCESS_TOKEN = "token-de-prueba";
 
-const { default: pagar, conCodigo, CODIGO } = await import("../pages/api/pagar-1a1.js");
+// Igual que el resto de los tests: el import va DESPUÉS de los dobles, que son los que saben
+// resolver los import sin extensión de lib/ (si se pone arriba, node no encuentra lib/notificar).
+const { ofertaVigente, enPesos } = await import("../lib/diaUno.js");
+const { default: pagar, conCodigo, CODIGO, FIN_INCENTIVO, usdACobrar } = await import("../pages/api/pagar-1a1.js");
 
-const LISTA = 1236800;      // los 773 USD al dólar oficial de hoy (1.600)
-const CON_CODIGO = 756800;  // los 473 USD al mismo dólar. La diferencia son los 300 del código
+const DOLAR = 1600;
+const USD_CODIGO = 473;
+const LISTA = enPesos(ofertaVigente().primerPago, DOLAR);
+const CON_CODIGO = enPesos(USD_CODIGO, DOLAR);
 
-/** Corre el endpoint con un MercadoPago de mentira y devuelve adónde redirigió y qué pidió. */
+/** Corre el endpoint con un MercadoPago y un dólar de mentira. */
 async function correr(query, { cae = false } = {}) {
   let pedido = null;
   globalThis.fetch = async (url, opciones) => {
-    if (String(url).startsWith("https://api.telegram.org/")) return { ok: true, status: 200, text: async () => "" };
-    assert.equal(url, "https://api.mercadopago.com/checkout/preferences");
+    const u = String(url);
+    if (u.startsWith("https://api.telegram.org/")) return { ok: true, status: 200, text: async () => "" };
+    if (u.startsWith("https://dolarapi.com/")) return { ok: true, status: 200, json: async () => ({ compra: DOLAR, venta: DOLAR }) };
+    assert.equal(u, "https://api.mercadopago.com/checkout/preferences");
     pedido = JSON.parse(opciones.body);
     if (cae) return { ok: false, status: 500, json: async () => ({ message: "se cayó" }) };
     return { ok: true, status: 200, json: async () => ({ init_point: "https://mp.example/ir" }) };
@@ -35,7 +51,7 @@ async function correr(query, { cae = false } = {}) {
   return { destino, pedido };
 }
 
-test("sin codigo cobra el precio de lista, no los 473 viejos", async () => {
+test("sin codigo cobra el precio de lista, no los 473 del codigo", async () => {
   const { pedido } = await correr({});
   assert.equal(pedido.items[0].unit_price, LISTA);
   assert.notEqual(pedido.items[0].unit_price, CON_CODIGO);
@@ -43,7 +59,7 @@ test("sin codigo cobra el precio de lista, no los 473 viejos", async () => {
   assert.match(pedido.external_reference, /^1a1-pesos-\d+$/);
 });
 
-test("con el codigo cobra el precio con el incentivo y queda anotado en la referencia", async () => {
+test("con el codigo cobra los 473 y queda anotado en la referencia", async () => {
   for (const query of [{ codigo: "incentivo" }, { codigo: "INCENTIVO" }, { incentivo: "" }]) {
     const { pedido } = await correr(query);
     assert.equal(pedido.items[0].unit_price, CON_CODIGO);
@@ -51,9 +67,20 @@ test("con el codigo cobra el precio con el incentivo y queda anotado en la refer
   }
 });
 
-test("la diferencia entre los dos precios son los 300 USD del codigo", () => {
-  // Si alguien toca un precio y se olvida del otro, el descuento deja de ser de 300 y nadie se entera.
-  assert.equal(LISTA - CON_CODIGO, 480000);   // 300 USD al mismo dólar de los dos
+test("el codigo se apaga solo a la hora del cierre", () => {
+  // Los tres lugares de Navidad cierran el martes 23/12 a las 19:00 ART (Cande, 09/12). A las 19:00
+  // en punto el link con el código tiene que cobrar el precio de lista sin que nadie toque nada.
+  const unSegundoAntes = FIN_INCENTIVO - 1000;
+  const unSegundoDespues = FIN_INCENTIVO + 1000;
+  assert.equal(usdACobrar(true, unSegundoAntes), USD_CODIGO);
+  assert.equal(usdACobrar(true, unSegundoDespues), ofertaVigente(unSegundoDespues).primerPago);
+  assert.equal(usdACobrar(false, unSegundoAntes), ofertaVigente(unSegundoAntes).primerPago);
+});
+
+test("el codigo nunca cobra MAS que el precio de lista", () => {
+  // Si algún día el precio de lista baja de 473, el código no puede ser el camino caro.
+  const ahora = Date.now();
+  assert.ok(usdACobrar(true, ahora) <= ofertaVigente(ahora).primerPago);
 });
 
 test("la palabra es la misma que la de Gumroad", () => {
