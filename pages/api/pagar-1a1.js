@@ -70,7 +70,9 @@ export const FIN_INCENTIVO = Date.parse("2026-12-23T19:00:00-03:00");
  *
  * El que no trae ninguna palabra paga el primer pago de la oferta vigente (lib/diaUno).
  */
-const PRECIOS = { regalo: 800, incentivo: 473 };
+// 10/12/2026: las dos palabras cobran lo mismo, 473. Cande volvió al par del 3/12 (773 de lista,
+// 473 con la palabra) y los 800 de los tres lugares duraron un día: "773/473 entonces mejor".
+const PRECIOS = { regalo: 473, incentivo: 473 };
 
 /** La palabra de hoy, la que ella dice en la llamada y la que está en Gumroad. */
 export const CODIGO = "regalo";
