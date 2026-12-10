@@ -56,7 +56,7 @@ const nextConfig = {
       { source: "/calculator", destination: "/", permanent: true },
       {
         source: "/discoverycall",
-        destination: "https://calendar.app.google/JnGP5JWka16VhZEP7",
+        destination: "https://calendar.app.google/9NoCv7xQ5iYWtjQd8",
         permanent: false,
       },
     ];
