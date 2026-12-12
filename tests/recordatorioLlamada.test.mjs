@@ -82,3 +82,46 @@ test("sin nombre y sin link el texto sigue siendo mandable", () => {
   assert.ok(!t[1].includes("undefined") && !t[1].includes("null"));
   assert.equal(primerNombre("  "), "");
 });
+
+const { tocaPrevio, textosDelPrevio, cuandoEnPalabras, elegirPorNombre } = await import("../lib/recordatorioLlamada.js");
+
+// El caso de Fernando David (12/12): último mensaje 10/12 00:00 UTC, llamada 11/12 21:00 UTC.
+const FER = { ultimoDelLead: "2026-12-10T00:00:00Z", mandarA: "2026-12-11T20:00:00Z", cuando: "2026-12-11T21:00:00Z" };
+
+test("el aviso previo sale antes de que se cierre la ventana de 24 h", () => {
+  assert.equal(tocaPrevio(FER, new Date("2026-12-10T23:15:00Z")), true);
+  // Muy temprano: todavía falta para el cierre, se espera (por si el lead escribe y la reabre).
+  assert.equal(tocaPrevio(FER, new Date("2026-12-10T20:00:00Z")), false);
+  // Ya cerrada: Instagram no deja.
+  assert.equal(tocaPrevio(FER, new Date("2026-12-11T00:05:00Z")), false);
+  // Sin último mensaje no hay ventana que mirar.
+  assert.equal(tocaPrevio({ ...FER, ultimoDelLead: null }, new Date("2026-12-10T23:15:00Z")), false);
+});
+
+test("si la ventana sigue abierta a la hora del recordatorio, no hay aviso previo", () => {
+  const charlo = { ...FER, ultimoDelLead: "2026-12-11T10:00:00Z" };
+  assert.equal(tocaPrevio(charlo, new Date("2026-12-11T09:30:00Z")), false);
+});
+
+test("el aviso previo dice el dia y la hora en hora de Argentina, en su voz", () => {
+  const ahora = new Date("2026-12-10T23:15:00Z"); // 20:15 ART del jueves 10
+  assert.equal(cuandoEnPalabras(FER.cuando, ahora), "mañana viernes a las 18:00");
+  assert.equal(cuandoEnPalabras("2026-12-10T23:50:00Z", ahora), "hoy a las 20:50");
+  const t = textosDelPrevio("Fernando David", "https://meet.google.com/akx-whqi-swp", FER.cuando, ahora);
+  assert.equal(t[0], "Buenas Fernando! Te recuerdo la llamada de 15 minutos: mañana viernes a las 18:00 (hora de Argentina).");
+  for (const x of t) {
+    assert.doesNotMatch(x, /[¿¡—–]/);
+  }
+});
+
+test("sin usuario, la charla se encuentra por nombre y solo si hay una", () => {
+  const c = [{ id: "247247034", nombre: "Fernando David Gutiérrez" }, { id: "1", nombre: "Fernando Pérez" }];
+  assert.equal(elegirPorNombre("Fernando David", c), "247247034");
+  assert.equal(elegirPorNombre("fernando david gutierrez", c), "247247034");
+  // Un nombre solo no alcanza: antes no mandar que mandarle a otro.
+  assert.equal(elegirPorNombre("Fernando", c), null);
+  // Dos que coinciden: nadie.
+  assert.equal(elegirPorNombre("Fernando David", [...c, { id: "2", nombre: "Fernando David" }]), null);
+  // El contacto con un nombre solo no se empareja con una reserva más larga.
+  assert.equal(elegirPorNombre("Fernando David", [{ id: "3", nombre: "Fernando" }]), null);
+});

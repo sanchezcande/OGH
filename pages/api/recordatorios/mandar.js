@@ -7,14 +7,17 @@
 // Apagado de fábrica. Se prende con dm_config "recordatorios" = { "activo": true }, cuando Cande
 // aprueba el texto: nada sale hacia una persona sin que ella lo diga.
 //
-// Si una charla no se puede contestar (la ventana de 24 horas de Instagram cerrada, el contacto sin
-// encontrar), no se insiste ni se busca otro camino: queda anotado el motivo y le llega el aviso a
-// Cande, que todavía puede escribirle ella.
+// Si la ventana de 24 horas de Instagram se va a cerrar antes de la hora del recordatorio, sale un
+// aviso previo antes de que se cierre (12/12, Fernando David). Si la reserva no trae usuario o el
+// usuario no aparece, se busca la charla por el nombre. Lo que igual no sale queda anotado con el
+// motivo y le llega el aviso a Cande, que todavía puede escribirle ella.
 import { avisarDm, envio } from "../../../lib/dm/armado";
 import { leerConfig } from "../../../lib/dm/base";
-import { leToca, textosDelRecordatorio } from "../../../lib/recordatorioLlamada";
 import {
-  borrarViejos, contactoPorUsuario, marcar, paraMandar, tomar, vencer,
+  leToca, textosDelPrevio, textosDelRecordatorio, tocaPrevio,
+} from "../../../lib/recordatorioLlamada";
+import {
+  borrarViejos, buscarContacto, marcar, paraMandar, paraPrevio, tomar, tomarPrevio, ultimoDelLead, vencer,
 } from "../../../lib/dm/recordatoriosBase";
 
 const POR_CORRIDA = 10;
@@ -32,22 +35,40 @@ export default async function handler(req, res) {
   let mandados = 0;
   const sinSalir = [];
 
+  // El aviso previo (12/12): si la ventana de 24 h se cierra antes del recordatorio de siempre, sale
+  // uno antes de que se cierre. Ver tocaPrevio() en lib/recordatorioLlamada.js.
+  let previos = 0;
+  for (const f of await paraPrevio()) {
+    try {
+      const contacto = f.contacto || (await buscarContacto(f));
+      if (!contacto) continue;
+      const ultimo = await ultimoDelLead(contacto);
+      if (!tocaPrevio({ ultimoDelLead: ultimo, mandarA: f.mandar_a, cuando: f.cuando })) continue;
+      if (!(await tomarPrevio(f.uid, contacto))) continue;
+      const r = await envio.mandarTextos(contacto, textosDelPrevio(f.nombre, f.link, f.cuando));
+      if (r.ok || r.incierto) previos += 1;
+      else sinSalir.push({ nombre: f.nombre, motivo: `aviso previo: ${r.error || "no salió"}` });
+    } catch (e) {
+      console.error("recordatorios: aviso previo", f.uid, e.message);
+    }
+  }
+
   for (const f of filas) {
     if (!leToca(f)) continue;
     const usuario = String(f.usuario || "").trim();
-    if (!usuario) {
-      await marcar(f.uid, "sin_usuario", "la reserva no trae usuario de Instagram");
-      sinSalir.push({ nombre: f.nombre, motivo: "sin usuario de Instagram" });
-      continue;
-    }
     let contacto = null;
     try {
-      contacto = await contactoPorUsuario(usuario);
+      contacto = await buscarContacto({ usuario, nombre: f.nombre });
     } catch (e) {
       await marcar(f.uid, "error", `no se pudo buscar el contacto: ${e.message}`);
       continue;
     }
     if (!contacto) {
+      if (!usuario) {
+        await marcar(f.uid, "sin_usuario", "la reserva no trae usuario de Instagram y el nombre no da con una charla");
+        sinSalir.push({ nombre: f.nombre, motivo: "sin usuario de Instagram" });
+        continue;
+      }
       // Puede aparecer más tarde (el agente lo da de alta cuando escribe): la fila queda viva.
       await marcar(f.uid, "sin_contacto", `no hay charla con @${usuario}`);
       sinSalir.push({ nombre: f.nombre, motivo: `no hay charla con @${usuario}` });
@@ -59,6 +80,9 @@ export default async function handler(req, res) {
       if (r.ok || r.incierto) {
         await marcar(f.uid, "mandado", r.por || null, contacto);
         mandados += 1;
+      } else if (f.previo) {
+        // Ya le llegó el aviso previo y la ventana se cerró: no es un recordatorio perdido.
+        await marcar(f.uid, "mandado", `solo el aviso previo (${r.error || "ventana cerrada"})`, contacto);
       } else {
         await marcar(f.uid, "error", r.error || "no salió", contacto);
         sinSalir.push({ nombre: f.nombre, motivo: r.error || "no salió" });
@@ -85,7 +109,7 @@ export default async function handler(req, res) {
   } catch (e) {
     console.error("recordatorios: no se pudo borrar lo viejo", e.message);
   }
-  return res.status(200).json({ ok: true, mandados, sin_salir: sinSalir.length });
+  return res.status(200).json({ ok: true, mandados, previos, sin_salir: sinSalir.length });
 }
 
 export const config = { maxDuration: 120 };
