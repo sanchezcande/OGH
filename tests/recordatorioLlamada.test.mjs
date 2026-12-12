@@ -109,6 +109,7 @@ test("el aviso previo dice el dia y la hora en hora de Argentina, en su voz", ()
   assert.equal(cuandoEnPalabras("2026-12-10T23:50:00Z", ahora), "hoy a las 20:50");
   const t = textosDelPrevio("Fernando David", "https://meet.google.com/akx-whqi-swp", FER.cuando, ahora);
   assert.equal(t[0], "Buenas Fernando! Te recuerdo la llamada de 15 minutos: mañana viernes a las 18:00 (hora de Argentina).");
+  assert.equal(t[1], "Te dejo el link: https://meet.google.com/akx-whqi-swp. Me confirmás con un ok?");
   for (const x of t) {
     assert.doesNotMatch(x, /[¿¡—–]/);
   }
