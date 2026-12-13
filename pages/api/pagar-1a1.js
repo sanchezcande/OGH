@@ -34,9 +34,18 @@
 // 09/12: Gumroad va con el código REGALO del 50%, limitado a 3 usos y vencido el 23/12 a las 14:00 PST
 // (las 19:00 de Argentina). Cande: "subí el precio en gumroad y hacele un codigo descuento que sea:
 // REGALO del 50%". Así el 50% que dice el agente por chat es verdad y los tres lugares los cuenta
-// Gumroad solo: el producto vale el DOBLE de la entrada (entrada 800 → producto 1.600). El código
-// viejo INCENTIVO queda con la rebaja fija que deja los 473, que es lo que ella prometió en las
-// llamadas del 2/12: un link que ya está en manos de alguien no cobra de más.
+// Gumroad solo: el producto vale el DOBLE de la entrada. El código viejo INCENTIVO queda con la
+// rebaja fija que deja los 473, que es lo que ella prometió en las llamadas del 2/12: un link que
+// ya está en manos de alguien no cobra de más.
+//
+// 13/12: el producto quedó en 1.600 cuatro días después de que ella volviera al par 773/473 el 10/12,
+// y con esa lista INCENTIVO (473 fijos de rebaja) cobraba 1.127 en vez de 473: el link que ya tienen
+// Lucas y Gustavo estaba cobrando el doble de lo que ella les dijo en la llamada. Cande, 13/12:
+// "bajalo de gumroad te dije". El producto pasó a 946, que es el DOBLE de 473, así los dos códigos
+// caen exactamente en 473 (REGALO con su 50% e INCENTIVO con sus 473 fijos) y "la mitad" que dice el
+// agente por chat es verdad en el número. Verificado abriendo los tres links: sin código 946, con
+// cualquiera de los dos códigos 473. Si alguna vez se cambia la lista de Gumroad hay que mirar los
+// DOS códigos: uno es porcentaje y el otro es monto fijo, y solo coinciden si la lista es 2 x 473.
 //
 // Si MercadoPago no contesta, va al checkout en dólares de Gumroad: nadie que ya decidió se queda sin
 // dónde pagar.
