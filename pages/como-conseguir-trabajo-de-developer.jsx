@@ -262,6 +262,15 @@ const BLOQUES = [
     mas: [],
   },
   {
+    // 13/12/2026: dos devs en los DMs de esta semana preguntaron si les consiguen trabajo o solo
+    // enseñan ("tu ayudas a las personas a encontrar trabajo de dev verdad?", "es a traves de
+    // vacantes de tus clientes o como exactamente?"). Sale de lo que el programa enseña (DATOS).
+    id: "me-consiguen-trabajo",
+    q: "Me consiguen trabajo o me enseñan a buscarlo",
+    r: "No te puedo prometer una vacante, y nadie serio te la promete. Lo que hago es mirar dónde estás trabado y enseñarte a buscar: el CV, dónde buscar, el primer mensaje a quien contrata, las entrevistas y cómo hablar de plata. Que el puesto llegue depende sobre todo de cuánto tiempo le dediques a buscarlo, y eso lo tenés que poner vos.",
+    mas: [],
+  },
+  {
     id: "quien-soy",
     q: "Quién escribe esto",
     r: "Candelaria Sanchez, founder de OpenGateHub. Entrevisto y selecciono developers de Latinoamérica para empresas que contratan en remoto, y los perfiles los miro yo, de a uno, sin filtros automáticos. Lo que voy viendo en cada CV lo cuento en Instagram, @candelaria.sanchezg.",
