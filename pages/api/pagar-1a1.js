@@ -108,10 +108,15 @@ export function usdACobrar(codigo, ahora = Date.now()) {
   return primerPago;
 }
 const LISTO = "https://docs.google.com/document/d/16OGpF3zBge4MKWxPW12FGJUdU7XMBmcQ-2zzfVahy2I/edit";
-const DOLARES = "https://sanchezgcandelaria.gumroad.com/l/trabajo-en-4-semanas";
-// El mismo producto con SU código aplicado: el que vino con descuento no cae en el precio de lista,
-// y el que trae el código viejo cae en el viejo, que es el que le deja su precio.
-const enDolaresCon = (codigo) => (codigo ? `${DOLARES}/${codigo}` : DOLARES);
+// 14/12: el 1 a 1 se dio de BAJA de Gumroad ("no lo uso mas", Cande 13/12), asi que el link viejo
+// (sanchezgcandelaria.gumroad.com/l/trabajo-en-4-semanas) es una pagina muerta: "This product is not
+// currently for sale". El respaldo en dolares ahora es PayPal, igual que en diaUno.js, y cobra lo
+// mismo que iba a cobrar MercadoPago: con la palabra, los 473 de "Mi lugar de diciembre"; sin la
+// palabra, los 773 de lista. Los dos links son de su cuenta Empresas y estan en la tarjeta Links de
+// pago del dashboard. El segundo pago de 500 ("Consegui el trabajo") va aparte, cuando consigue.
+const PAYPAL_CON_PALABRA = "https://www.paypal.com/ncp/payment/VZHANJEXQNVUW";   // 473,00 USD
+const PAYPAL_DE_LISTA = "https://www.paypal.com/ncp/payment/24AG3ZF3Q5ZUN";      // 773,00 USD
+const enDolaresCon = (codigo) => (codigo ? PAYPAL_CON_PALABRA : PAYPAL_DE_LISTA);
 const VENTAS = { token: process.env.TELEGRAM_BOT_VENTAS, chat: process.env.TELEGRAM_CHAT_VENTAS };
 
 async function caida(motivo, detalle, codigo) {
