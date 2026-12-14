@@ -236,3 +236,27 @@ test("crear el código de 100% sirve dos veces con el mismo nombre: si ya existe
   }
 });
 
+
+// AUMENTO, 14/12/2026: la palabra del lanzamiento de LinkedIn (los 4 primeros posts de los 10 checks
+// cierran con "Comentá AUMENTO y te escribo"). Cande eligió qué le llega: "La agenda /15min".
+test("AUMENTO manda la agenda, como palabra sola y sin decir el precio", () => {
+  for (const t of ["AUMENTO", "aumento", "Aumento", "  aumento  ", "aumento!"]) {
+    assert.equal(palabraClaveDe(t)?.nombre, "aumento", `tendría que disparar con ${JSON.stringify(t)}`);
+  }
+  for (const f of ["quiero un aumento", "me dieron un aumento el año pasado", "aumento de sueldo"]) {
+    assert.equal(palabraClaveDe(f), null, `no tendría que disparar con ${JSON.stringify(f)}`);
+  }
+  const textos = PALABRAS.aumento.textos;
+  // Lo que pidió: la agenda. Nunca el link de pago ni el monto (regla del 14/11, el precio lo dice
+  // ella en la llamada).
+  assert.match(textos.join(" "), /opengatehub\.com\/15min/, "tiene que mandar la agenda");
+  for (const t of textos) {
+    assert.ok(!/[¿¡]/.test(t) && !t.includes("—"), t);
+    assert.ok(!/\d{3,}|USD|dólares|gumroad|paypal|pagar/i.test(t), `no va plata ni link de pago: ${t}`);
+  }
+  // Cierra con una pregunta: de 913 charlas, pedir que decida contesta el 14% y preguntarle por su
+  // problema el 92% (05/11).
+  assert.ok(textos.at(-1).trim().endsWith("?"), textos.at(-1));
+  // No pasa la charla a Cande: la sigue el agente (05/11, "si me pasás 124 charlas ni las leo").
+  assert.equal(PALABRAS.aumento.pasa, false);
+});
