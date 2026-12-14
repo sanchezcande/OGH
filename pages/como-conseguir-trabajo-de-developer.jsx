@@ -271,6 +271,15 @@ const BLOQUES = [
     mas: [],
   },
   {
+    // 14/12/2026: dos devs en los DMs de la semana preguntaron si pueden buscar trabajo sin haber
+    // terminado la carrera ("ya me queda un cuatri nomas, ando buscando", "mientras termino la carrera").
+    // Sale de DATOS: experiencia "Menos de 2" (240 de 859) y seniority "Junior" (289 de 859).
+    id: "falta-terminar-carrera",
+    q: "Me falta terminar la carrera, igual puedo buscar trabajo de developer",
+    r: "Sí, podés. En la red hay 859 developers y 240 tienen menos de dos años de experiencia; 289 se declaran junior. Lo que se lee primero en un CV es qué hiciste, no en qué materia vas. Por eso no hace falta esperar al título para empezar a mostrar. Elegí una cosa terminada, aunque sea chica, publicala y contá qué decidiste vos y qué se rompió en el camino. Y antes de postularte, definí qué puesto querés, para no mandar el mismo CV a todo.",
+    mas: [],
+  },
+  {
     id: "quien-soy",
     q: "Quién escribe esto",
     r: "Candelaria Sanchez, founder de OpenGateHub. Entrevisto y selecciono developers de Latinoamérica para empresas que contratan en remoto, y los perfiles los miro yo, de a uno, sin filtros automáticos. Lo que voy viendo en cada CV lo cuento en Instagram, @candelaria.sanchezg.",
