@@ -28,10 +28,17 @@ const { ofertaVigente, enPesos } = await import("../lib/diaUno.js");
 const { default: pagar, conCodigo, codigoDe, CODIGO, FIN_INCENTIVO, usdACobrar } = await import("../pages/api/pagar-1a1.js");
 
 const DOLAR = 1600;
-// 09/12: dos precios a propósito. REGALO son los tres lugares de Navidad que abrió ella hoy;
-// INCENTIVO es el nombre viejo y se queda en 473 porque Lucas y Gustavo ya tienen ese link y a
-// ellos ella les dijo 473 en la llamada.
-const USD_REGALO = 800;
+// REGALO son los tres lugares de Navidad; INCENTIVO es el nombre viejo, que se queda porque Lucas y
+// Gustavo ya tienen ese link y a ellos ella les dijo 473 en la llamada.
+//
+// 14/12/2026: este archivo volvió a quedar en rojo, por tercera vez y por lo mismo. El 10/12 el precio
+// bajó a 473 y los tests siguieron pidiendo 800, y el 13/12 el 1 a 1 se dio de baja de Gumroad y el
+// último test seguía esperando el checkout de Gumroad. Cada vez que se toca un precio o un camino de
+// pago hay que correr `npm test`: es lo único que mira los dos a la vez.
+// 10/12: las dos palabras cobran lo MISMO, 473. Cande volvió al par del 3/12 ("773/473 entonces
+// mejor") y los 800 del 09/12 duraron un día. Se dejan como dos constantes a propósito: son dos
+// palabras con su propia promesa, y si mañana se separan otra vez, acá se separan.
+const USD_REGALO = 473;
 const USD_INCENTIVO = 473;
 const LISTA = enPesos(ofertaVigente().primerPago, DOLAR);
 const CON_REGALO = enPesos(USD_REGALO, DOLAR);
@@ -75,7 +82,7 @@ test("cada codigo cobra SU precio y queda anotado en la referencia", async () =>
 
 test("el link viejo de INCENTIVO sigue cobrando los 473 prometidos", async () => {
   // Lucas Alonso y Gustavo Benítez tienen su link desde el 3/12 y ella les dijo 473 en la llamada.
-  // Que la entrada de hoy sea 800 no les puede subir el precio a ellos.
+  // Pase lo que pase con la entrada de hoy, a ellos no se les sube el precio.
   for (const query of [{ codigo: "incentivo" }, { incentivo: "" }]) {
     const { pedido } = await correr(query);
     assert.equal(pedido.items[0].unit_price, CON_INCENTIVO);
@@ -102,8 +109,9 @@ test("el codigo nunca cobra MAS que el precio de lista", () => {
   assert.ok(usdACobrar(true, ahora) <= ofertaVigente(ahora).primerPago);
 });
 
-test("la palabra es la misma que la de Gumroad", () => {
-  // 09/12: la palabra es REGALO, la del código de Gumroad. "incentivo", el nombre de hasta el 9/12,
+test("la palabra es la que ella dice en la llamada", () => {
+  // La palabra de hoy es REGALO (nació con el código de Gumroad del 09/12; Gumroad se dio de baja el
+  // 13/12 y la palabra se quedó, porque es la que ella dice). "incentivo", el nombre de hasta el 9/12,
   // sigue valiendo porque hay links viejos en manos de gente a la que ella ya les prometió el precio.
   assert.equal(CODIGO, "regalo");
   assert.equal(conCodigo({ codigo: " Regalo " }), true);
@@ -116,11 +124,19 @@ test("la palabra es la misma que la de Gumroad", () => {
   assert.equal(conCodigo({}), false);
 });
 
-test("si MercadoPago se cae, el del codigo cae en Gumroad CON el descuento", async () => {
-  const conYa = await correr({ codigo: "regalo" }, { cae: true });
-  assert.equal(conYa.destino, "https://sanchezgcandelaria.gumroad.com/l/trabajo-en-4-semanas/regalo");
-  const viejo = await correr({ codigo: "incentivo" }, { cae: true });
-  assert.equal(viejo.destino, "https://sanchezgcandelaria.gumroad.com/l/trabajo-en-4-semanas/incentivo");
+test("si MercadoPago se cae, el del codigo cae en el PayPal de SU precio", async () => {
+  // 13/12: el 1 a 1 se dio de baja de Gumroad ("no lo uso mas"), así que el respaldo en dólares es
+  // PayPal. Lo que no puede pasar es que el que vino con la palabra termine pagando el de lista.
+  const PAYPAL_473 = "https://www.paypal.com/ncp/payment/VZHANJEXQNVUW";
+  const PAYPAL_773 = "https://www.paypal.com/ncp/payment/24AG3ZF3Q5ZUN";
+  for (const palabra of ["regalo", "incentivo"]) {
+    const r = await correr({ codigo: palabra }, { cae: true });
+    assert.equal(r.destino, PAYPAL_473, `${palabra} tiene que caer en su propio PayPal`);
+  }
   const sin = await correr({}, { cae: true });
-  assert.equal(sin.destino, "https://sanchezgcandelaria.gumroad.com/l/trabajo-en-4-semanas");
+  assert.equal(sin.destino, PAYPAL_773);
+  // Y nunca a Gumroad, que para el 1 a 1 es una página muerta ("This product is not currently for sale").
+  for (const r of [await correr({ codigo: "regalo" }, { cae: true }), await correr({}, { cae: true })]) {
+    assert.ok(!/gumroad/i.test(r.destino), r.destino);
+  }
 });

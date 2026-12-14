@@ -102,13 +102,27 @@ test("el último mensaje le pregunta por él y no por el lugar", () => {
   assert.ok(!/qué te parece|te gustaría saber/i.test(ultimo), "eso pide una opinión, no datos");
 });
 
+// Cómo habla ella en primera persona. Es una lista y no una regla general a propósito: cada vez que
+// ella reescribe el texto aparece una forma nueva, y lo que no puede pasar es que el test la rechace.
+// 14/12/2026: estuvo en rojo desde el 09/12, cuando ella metió los tres lugares de Navidad y el texto
+// pasó de "Agendá una llamada de 15 min conmigo" a "les hago el 50%... vemos si calificás". Sigue
+// siendo ella hablando, lo que estaba corto era el regex, que solo conocía "conmigo", "voy a" y "yo".
+const PRIMERA_PERSONA = /\bconmigo\b|\bvoy a\b|\byo\b|\bhago\b|\bte (cuento|espero|dejo|paso|escribo)\b/i;
+
 test("habla ella, no una empresa", () => {
   const todo = PALABRAS.trabajo.textos.join(" ");
   // "nosotros" y "trabajamos" la convierten en una agencia, y el que contesta la historia la busca a
-  // ella. "Seguimos" salió de la lista el 02/11: su texto dice "te cuento cómo seguimoss", que es
-  // ella hablándole al dev, no una empresa. Lo que se mira es que haya primera persona de ella.
+  // ella (Hooman, 28/10: "Trabajamos" y "seguimos" se leen como "we"). "Seguimos" salió de la lista el
+  // 02/11: su texto decía "te cuento cómo seguimoss", que es ella hablándole al dev.
   assert.ok(!/\bnosotros\b|trabajamos/i.test(todo), todo);
-  assert.match(todo, /\bconmigo\b|\bvoy a\b|\byo\b/i, "tiene que hablar ella");
+  assert.match(todo, PRIMERA_PERSONA, "tiene que hablar ella");
+});
+
+// Lo mismo para AUMENTO: lo que entrega es la agenda de ella, no la de una agencia.
+test("AUMENTO también habla ella", () => {
+  const todo = PALABRAS.aumento.textos.join(" ");
+  assert.ok(!/\bnosotros\b|trabajamos/i.test(todo), todo);
+  assert.match(todo, PRIMERA_PERSONA, "tiene que hablar ella");
 });
 
 test("sin signos de apertura", () => {
