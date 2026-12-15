@@ -65,6 +65,15 @@ const BLOQUES = [
     ],
   },
   {
+    // 15/12/2026: una estudiante en los DMs de esta semana, en su último semestre, que iba a
+    // armar el CV en Canva sin saber si para principiantes sirve. Sale de lo ya publicado en "cv"
+    // (lo que mira en los diez segundos) y de "codigo-cerrado" (un proyecto que se pueda mostrar).
+    id: "cv-en-canva",
+    q: "Sirve un CV hecho en Canva si recién estoy empezando",
+    r: "Sirve, si dice lo que hacés. No miro si el CV está hecho en Canva o en Word, miro lo que dice. En los diez segundos que le doy a un CV busco tres cosas: para qué puesto servís, qué hiciste vos en el último proyecto y si puedo hacer clic en algo. Un diseño lindo no suma ninguna de las tres. Lo que sí cambia la lectura es el orden: arriba el puesto al que vas, después el proyecto que podés defender veinte minutos en una entrevista, y el GitHub escrito como link, no como texto. Si todavía te falta terminar, el proyecto es lo que tenés para mostrar. Ponelo arriba, aunque sea chico.",
+    mas: [],
+  },
+  {
     id: "cuanto-cobrar",
     q: "Cuánto debería cobrar por hora",
     r: `La mediana de los ${nro(DATOS.tarifa.n)} developers de LatAm que pusieron una tarifa en nuestra red es de ${DATOS.tarifa.mediana} dólares la hora. Junior ${niv("Junior").mediana}, semi-senior ${niv("Semi-senior").mediana}, senior ${niv("Senior").mediana}, lead ${niv("Lead").mediana}. Si estás muy abajo de la mediana de tu nivel, el problema casi nunca es tu nivel.`,
