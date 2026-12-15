@@ -80,11 +80,17 @@ test("no repite lo que ya dice la historia", () => {
   assert.match(todo, /agend/i, "entrega lo que la historia prometió: dónde sigue la charla");
 });
 
-test("la página de la agenda cuenta el click antes de redirigir", () => {
+test("la página de la agenda cuenta el click y termina en el calendario", () => {
   const src = readFileSync(new URL("../pages/15min.js", import.meta.url), "utf8");
   assert.match(src, /guardarEvento\(/, "sin esto Cande no sabe cuánta gente abre el calendario");
-  assert.match(src, /redirect:/, "y tiene que terminar en el calendario de Google");
   assert.match(src, /catch/, "medir nunca puede romper el click");
+  // Desde el 15/12/2026 la página ya no redirige sola: pregunta las tres de la calificación y
+  // recién después manda a Google (lib/calificacion.js). Lo que no cambió es que TERMINA ahí, así
+  // que el link de Google sigue teniendo que estar y el botón sigue teniendo que llevar a él.
+  assert.match(src, /calendar\.app\.google/, "y tiene que terminar en el calendario de Google");
+  assert.match(src, /window\.location\.href = agenda/, "el botón del formulario lleva a la agenda");
+  // Y nadie queda afuera por contestar mal: la página no mira el semáforo para dejarlo pasar.
+  assert.ok(!/semaforo/i.test(src), "el filtro no es un portón: el rojo reserva igual");
 });
 
 test("el último mensaje le pregunta por él y no por el lugar", () => {

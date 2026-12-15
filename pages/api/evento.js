@@ -17,6 +17,11 @@ const FASES = new Set([
   "comprar_vista",
   // 21/11/2026: /devs/gracias ya no vende, manda a la agenda de 15 minutos. El clic en ese botón.
   "click_agenda",
+  // 15/12/2026: /15min ya no es un redirect, pide tres preguntas antes de mostrar la agenda
+  // (lib/calificacion.js). Estas dos dicen cuántos abren el formulario y cuántos lo contestan,
+  // que es lo que mide si el filtro espanta gente. Van en la lista o la API contesta 400 y el
+  // dato se pierde en silencio, como ya pasó dos veces (ver los comentarios de abajo).
+  "califica_vista", "califica_enviado",
   "preguntas_vista", "preguntas_pdf_click", "preguntas_llamada_click",
   // preguntas_email_enviado la manda /preguntas desde el 18/09 y NUNCA estuvo en esta lista:
   // la API le contestaba 400 y el paso más importante del embudo de founders, el de completar
