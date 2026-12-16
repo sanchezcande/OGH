@@ -1,6 +1,7 @@
-import { guardarCalificacion, hayBase } from "../../lib/db";
+import { guardarCalificacion, hayBase, quienPaga } from "../../lib/db";
 import { revisar } from "../../lib/antispam";
-import { CUANDO, INVERTIR, CANAL, marcadas, semaforo, unaOpcion } from "../../lib/calificacion";
+import { CUANDO, INVERTIR, CANAL, marcadas, normalizarTelefono, semaforo, telefonoValido, unaOpcion }
+  from "../../lib/calificacion";
 import { firmaValida } from "../../lib/dm/firmaIg";
 import { firmaDeLink, idDeLink } from "../../lib/dm/linkFormulario";
 
@@ -17,8 +18,8 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 
-  // Son tres preguntas de opciones más el mail: se llenan rápido, así que el piso es de 2 segundos
-  // y no de 3 como el de /devs, que tiene 15 campos.
+  // Son tres preguntas de opciones y, al que no conocemos, el mail: se llenan rápido, así que el
+  // piso es de 2 segundos y no de 3 como el de /devs, que tiene 15 campos.
   const limpio = await revisar(req, { segundos: 2 });
   if (!limpio.ok) {
     if (limpio.callar) return res.status(200).json({ ok: true });
@@ -37,7 +38,17 @@ export default async function handler(req, res) {
   if (!cuando) return res.status(400).json({ error: "Falta contestar cuándo querés que esto cambie" });
   if (!probado.length) return res.status(400).json({ error: "Falta marcar qué probaste hasta ahora" });
   if (!invertir) return res.status(400).json({ error: "Falta la última pregunta" });
-  if (!EMAIL_RE.test(email)) return res.status(400).json({ error: "Email inválido" });
+  // El mail puede no venir: desde el 16/12/2026 la página solo se lo pide al que no tenemos en
+  // `red_devs` ("el mail también teóricamente, del form en el que mandan el cv"). Si viene, tiene
+  // que ser un mail de verdad; si no viene, más abajo lo busca el servidor.
+  if (email && !EMAIL_RE.test(email)) return res.status(400).json({ error: "Email inválido" });
+  // El teléfono es el único canal que de verdad llega para el recordatorio de la llamada, y sin
+  // código de país no se puede mandar: el país no se adivina (27/11). Así que se verifica acá, no
+  // solo en la pantalla. Si no viene, abajo se busca el de su formulario de /devs.
+  const telefono = normalizarTelefono(d.telefono);
+  if (telefono && !telefonoValido(telefono)) {
+    return res.status(400).json({ error: "El teléfono tiene que empezar con el código de país, así: +54 9 11 5555 5555" });
+  }
 
   // El id de la charla del agente de Instagram, si llegó con su link (/15min?ig=&f=). Solo entra si
   // la firma coincide: un número cambiado a mano no ata esta fila a ninguna charla.
@@ -49,8 +60,19 @@ export default async function handler(req, res) {
   let guardado = false;
   if (hayBase()) {
     try {
-      await guardarCalificacion({ nombre: String(d.nombre || "").trim().slice(0, 120) || null,
-        email, cuando, probado, invertir, canal, semaforo: color, sid: d.sid, ig });
+      // El que ya mandó el CV no escribió su mail acá: se busca por el id del navegador o por la
+      // charla de Instagram, igual que /api/pagar-pesos. Nunca vuelve al front.
+      let mail = email;
+      let tel = telefono;
+      let nombre = String(d.nombre || "").trim().slice(0, 120) || null;
+      if (!mail || !tel) {
+        const q = await quienPaga({ sid: d.sid, ig });
+        if (!mail && q?.email) mail = String(q.email).trim().toLowerCase();
+        if (!tel && telefonoValido(q?.whatsapp)) tel = normalizarTelefono(q.whatsapp);
+        if (!nombre && q?.nombre) nombre = String(q.nombre).trim().slice(0, 120);
+      }
+      await guardarCalificacion({ nombre, email: mail || null, telefono: tel || null,
+        cuando, probado, invertir, canal, semaforo: color, sid: d.sid, ig });
       guardado = true;
     } catch (e) {
       console.error("califica: no pude guardar:", e.message);
