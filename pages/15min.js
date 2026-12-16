@@ -48,10 +48,8 @@ export default function QuinceMinutos({ agenda, embebida }) {
   const [error, setError] = useState("");
   const [charla, setCharla] = useState({ ig: null, firma: null });
   const [canal, setCanal] = useState(null);
-  // El teléfono se escribe en dos casillas, con el + ya puesto: el código de país separado del
-  // número, como en cualquier formulario serio (Cande, 16/12). f.telefono guarda las dos juntas,
-  // que es lo único que ve la API.
-  const [tel, setTel] = useState({ cod: "", num: "" });
+  // Una sola casilla, con el + ya puesto y el número separándose solo mientras lo escribe
+  // (Cande, 16/12). f.telefono guarda los dígitos; lo que se ve lo arma formatearTelefono.
   const [telTocado, setTelTocado] = useState(false);
   // listo = ya preguntamos si lo conocemos. Hasta que no vuelva, no se muestran nombre y mail, para
   // no mostrarlos y escondérselos en la cara a la persona que ya mandó el CV.
@@ -63,7 +61,7 @@ export default function QuinceMinutos({ agenda, embebida }) {
   React.useEffect(() => {
     try {
       const c = codigoDePais(navigator.language || (navigator.languages || [])[0]);
-      if (c) setTel((t) => (t.cod ? t : { ...t, cod: c }));
+      setF((x) => (x.telefono ? x : { ...x, telefono: c ? `+${c}` : "+" }));
     } catch {}
   }, []);
 
@@ -110,11 +108,15 @@ export default function QuinceMinutos({ agenda, embebida }) {
 
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }));
 
-  const ponerTel = (parte, valor) => {
-    const limpio = String(valor).replace(/[^\d]/g, "").slice(0, parte === "cod" ? 4 : 15);
-    const nuevo = { ...tel, [parte]: limpio };
-    setTel(nuevo);
-    set("telefono", nuevo.cod ? `+${nuevo.cod}${nuevo.num}` : nuevo.num);
+  const ponerTel = (escrito) => {
+    const antes = f.telefono.replace(/[^\d]/g, "");
+    let digitos = String(escrito).replace(/[^\d]/g, "").slice(0, 18);
+    // Si borró y los dígitos no cambiaron, se comió un paréntesis o un guion: borra el dígito que
+    // tenía al lado, que es lo que la persona quiso borrar.
+    if (digitos === antes && escrito.length < formatearTelefono(f.telefono).length) {
+      digitos = digitos.slice(0, -1);
+    }
+    set("telefono", `+${digitos}`);
   };
 
   // "Nada todavía" no convive con las demás, en los dos sentidos: si la marca, se caen las otras;
@@ -204,39 +206,17 @@ export default function QuinceMinutos({ agenda, embebida }) {
         {identidad.listo && !identidad.telefono ? (
           <Campo>
             <Label>Tu WhatsApp *</Label>
-            <Fila>
-              <Pais>
-                <Mas>+</Mas>
-                <SinBorde
-                  type="tel"
-                  inputMode="numeric"
-                  required
-                  value={tel.cod}
-                  onChange={(e) => ponerTel("cod", e.target.value)}
-                  onBlur={() => setTelTocado(true)}
-                  placeholder="54"
-                  aria-label="Código de país"
-                />
-              </Pais>
-              <Input
-                type="tel"
-                inputMode="numeric"
-                required
-                value={formatearTelefono(tel.cod, tel.num)}
-                onChange={(e) => ponerTel("num", e.target.value)}
-                onBlur={() => setTelTocado(true)}
-                placeholder="11 5555 5555"
-                aria-label="Tu número, sin el código de país"
-              />
-            </Fila>
-            {telefonoValido(f.telefono) ? (
-              <Ok>Te escribo a +{tel.cod} {formatearTelefono(tel.cod, tel.num)}</Ok>
-            ) : telTocado ? (
-              <Aviso>
-                {!tel.cod
-                  ? "Te falta el código de país en la casilla de la izquierda. Argentina es 54, México 52, Colombia 57."
-                  : "Ese número quedó corto. Va tu WhatsApp completo, con el código de área y sin el 0 adelante."}
-              </Aviso>
+            <Input
+              type="tel"
+              inputMode="tel"
+              required
+              value={formatearTelefono(f.telefono)}
+              onChange={(e) => ponerTel(e.target.value)}
+              onBlur={() => setTelTocado(true)}
+              placeholder="+54 9 (11) 5555-5555"
+            />
+            {telTocado && !telefonoValido(f.telefono) ? (
+              <Aviso>Va con el código de país adelante y tu número completo, sin el 0. Así: +54 9 (11) 5555-5555</Aviso>
             ) : null}
           </Campo>
         ) : null}
@@ -321,21 +301,6 @@ const Otro = styled.button.attrs({ type: "button" })`
   background: none; border: 0; padding: 0; font: inherit; color: #cc5a50;
   text-decoration: underline; cursor: pointer;
 `;
-const Fila = styled.div`
-  display: flex; gap: 8px;
-  > input { flex: 1; min-width: 0 }
-`;
-const Pais = styled.div`
-  display: flex; align-items: center; gap: 2px; flex: 0 0 104px;
-  background: #fff; border: 1px solid #d8ced2; border-radius: 9px; padding: 0 12px;
-  &:focus-within { border-color: #cc5a50 }
-`;
-const Mas = styled.span` font-size: 16px; color: #8a7a80; `;
-const SinBorde = styled.input`
-  width: 100%; border: 0; background: none; padding: 13px 0; font-size: 16px; color: #1a1518;
-  &:focus { outline: none }
-`;
-const Ok = styled.p` font-size: 13.5px; color: #5a4b51; margin: 8px 0 0; `;
 const Aviso = styled.p` font-size: 13.5px; color: #b03a2e; margin: 8px 0 0; line-height: 1.45; `;
 const Error = styled.p` font-size: 14.5px; color: #b03a2e; background: #fdeeec; border-radius: 9px; padding: 10px 12px; `;
 const Enviar = styled.button`

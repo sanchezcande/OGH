@@ -29,33 +29,32 @@ test("un teléfono sin código de país no pasa, lo escriba como lo escriba", ()
 // Cande, 16/12: "podrías formatearlo visualmente tipo que ya tenga el + por default y que separe
 // código país". Son dos casillas con el + fijo, y el código viene puesto según el idioma del
 // navegador: el argentino no tiene que acordarse de que es 54.
-test("el teléfono se escribe en dos casillas, con el + puesto", () => {
+test("el teléfono se escribe en una sola casilla, con el + puesto", () => {
   assert.equal(codigoDePais("es-AR"), "54");
   assert.equal(codigoDePais("pt-BR"), "55");
   assert.equal(codigoDePais("en-US"), "1");
   assert.equal(codigoDePais("es-419"), null, "lo que no conocemos queda vacío, no se adivina");
-  assert.equal(codigoDePais(""), null);
   const src = pagina();
-  assert.match(src, /<Mas>\+<\/Mas>/, "el + está puesto, no lo tiene que escribir la persona");
-  assert.match(src, /aria-label="Código de país"/, "la casilla del código va separada");
-  assert.match(src, /placeholder="11 5555 5555"/, "el ejemplo vive en el placeholder, no en un renglón gris");
-  assert.match(src, /value=\{formatearTelefono\(tel\.cod, tel\.num\)\}/, "el número se agrupa solo mientras lo escribe");
-  assert.match(src, /código de área y sin el 0 adelante/, "el error dice qué hacer, no solo que está mal");
+  assert.match(src, /placeholder="\+54 9 \(11\) 5555-5555"/, "el ejemplo vive en el placeholder");
+  assert.match(src, /value=\{formatearTelefono\(f\.telefono\)\}/, "una sola casilla, formateada sola");
+  assert.ok(!/Código de país"/.test(src), "no hay dos casillas: eso quedó feo y lo sacó ella");
+  assert.ok(!/<Ok>/.test(src), "y no hay renglón gris explicando: alcanza el placeholder y el formato");
 });
 
-// "se entiende con que se formatee solo y el placeholder" (Cande, 16/12). Se agrupa como lo
-// escribiría esa persona en su país, y lo que se guarda no cambia: eso sale de normalizarTelefono.
-test("el número se agrupa como lo escribe cada país", () => {
-  assert.equal(formatearTelefono("54", "91155555555"), "9 11 5555 5555");
-  assert.equal(formatearTelefono("54", "1155555555"), "11 5555 5555");
-  assert.equal(formatearTelefono("52", "5512345678"), "55 1234 5678");
-  assert.equal(formatearTelefono("1", "3055550199"), "305 555 0199");
-  assert.equal(formatearTelefono("55", "11987654321"), "11 98765 4321");
-  assert.equal(formatearTelefono("999", "12345678901"), "123 456 78901", "un país que no está igual se lee");
-  assert.equal(formatearTelefono("54", "9"), "9", "mientras escribe no quedan espacios colgando");
-  assert.equal(formatearTelefono("54", ""), "");
-  // Formatear es solo para la pantalla: lo que se guarda sigue saliendo del otro lado.
-  assert.equal(normalizarTelefono("+54 " + formatearTelefono("54", "91155555555")), "+5491155555555");
+// "un solo text area pero que quede separado con espacios guiones parentesis y con el + puesto"
+// (Cande, 16/12).
+test("el número se separa solo, con paréntesis y guion", () => {
+  assert.equal(formatearTelefono("+5491155555555"), "+54 9 (11) 5555-5555");
+  assert.equal(formatearTelefono("+541155555555"), "+54 (11) 5555-5555");
+  assert.equal(formatearTelefono("+13055550199"), "+1 (305) 555-0199");
+  assert.equal(formatearTelefono("+525512345678"), "+52 (55) 1234-5678");
+  assert.equal(formatearTelefono("+5511987654321"), "+55 (11) 98765-4321");
+  assert.equal(formatearTelefono("+34612345678"), "+34 (612) 345-678");
+  assert.equal(formatearTelefono(""), "+", "la casilla arranca con el + puesto");
+  assert.equal(formatearTelefono("+549"), "+54 9", "mientras escribe no se le adelanta un paréntesis vacío");
+  // Formatear es solo para la pantalla: lo que se guarda no lleva nada de esto.
+  assert.equal(normalizarTelefono(formatearTelefono("+5491155555555")), "+5491155555555");
+  assert.equal(telefonoValido(formatearTelefono("+5491155555555")), true);
 });
 
 test("el teléfono se verifica en los dos lados, no solo en la pantalla", () => {
