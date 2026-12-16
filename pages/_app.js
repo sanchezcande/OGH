@@ -1,3 +1,6 @@
+// Los estilos del campo de teléfono con la bandera y la lista de países (/15min). Next solo deja
+// importar CSS global acá, así que vive en este archivo aunque lo use una sola página.
+import "intl-tel-input/styles";
 import { ThemeProvider } from "styled-components";
 import GlobalStyles from "../src/styles/GlobalStyles";
 import theme from "../src/styles/theme";

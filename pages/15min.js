@@ -3,7 +3,7 @@ import Head from "next/head";
 import styled from "styled-components";
 import { guardarEvento, hayBase } from "../lib/db";
 import { evento, sid } from "../lib/embudo";
-import { CUANDO, PROBADO, PROBADO_EXCLUSIVO, INVERTIR, canalDeLink, codigoDePais, formatearTelefono, telefonoValido }
+import { CUANDO, PROBADO, PROBADO_EXCLUSIVO, INVERTIR, canalDeLink, paisDelNavegador, telefonoValido }
   from "../lib/calificacion";
 import { firmaDeLaPestana, idDeLaPestana, sinIg } from "../lib/dm/linkFormulario";
 import { useTrampa } from "../lib/trampaForm";
@@ -48,22 +48,19 @@ export default function QuinceMinutos({ agenda, embebida }) {
   const [error, setError] = useState("");
   const [charla, setCharla] = useState({ ig: null, firma: null });
   const [canal, setCanal] = useState(null);
-  // Una sola casilla, con el + ya puesto y el número separándose solo mientras lo escribe
-  // (Cande, 16/12). f.telefono guarda los dígitos; lo que se ve lo arma formatearTelefono.
+  // El campo del teléfono con la bandera y la lista de países, como el que ella pasó de ejemplo
+  // (16/12: "así lo quiero"). Lo maneja intl-tel-input, que trae las banderas, los nombres de los
+  // países en castellano, el ejemplo de cada país en el placeholder y el formato mientras escribe.
+  // Se carga solo en el navegador y solo en esta página: la librería de formato pesa.
   const [telTocado, setTelTocado] = useState(false);
+  const cajaTel = React.useRef(null);
+  const iti = React.useRef(null);
   // listo = ya preguntamos si lo conocemos. Hasta que no vuelva, no se muestran nombre y mail, para
   // no mostrarlos y escondérselos en la cara a la persona que ya mandó el CV.
   const [identidad, setIdentidad] = useState({ listo: false, conocido: false, nombre: null, telefono: false });
   const { campos: camposTrampa, trampa } = useTrampa();
 
   React.useEffect(() => { evento("califica_vista"); }, []);
-
-  React.useEffect(() => {
-    try {
-      const c = codigoDePais(navigator.language || (navigator.languages || [])[0]);
-      setF((x) => (x.telefono ? x : { ...x, telefono: c ? `+${c}` : "+" }));
-    } catch {}
-  }, []);
 
   // Si llegó con el link del agente de Instagram (/15min?ig=&f=), se guarda en la pestaña y se
   // saca de la barra, igual que en /devs: el link queda limpio a la vista. Es un dato de más, así
@@ -108,17 +105,6 @@ export default function QuinceMinutos({ agenda, embebida }) {
 
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }));
 
-  const ponerTel = (escrito) => {
-    const antes = f.telefono.replace(/[^\d]/g, "");
-    let digitos = String(escrito).replace(/[^\d]/g, "").slice(0, 18);
-    // Si borró y los dígitos no cambiaron, se comió un paréntesis o un guion: borra el dígito que
-    // tenía al lado, que es lo que la persona quiso borrar.
-    if (digitos === antes && escrito.length < formatearTelefono(f.telefono).length) {
-      digitos = digitos.slice(0, -1);
-    }
-    set("telefono", `+${digitos}`);
-  };
-
   // "Nada todavía" no convive con las demás, en los dos sentidos: si la marca, se caen las otras;
   // si marca otra, se cae ella. Si no, llegan listas tipo "nada todavía + rehice el CV".
   const marcar = (id) => setF((x) => {
@@ -129,6 +115,51 @@ export default function QuinceMinutos({ agenda, embebida }) {
 
   // Si ya lo conocemos no hace falta el mail. Si no, sí: es la única llave que después junta esta
   // respuesta con una compra.
+  // El campo existe recién cuando sabemos que no tenemos su teléfono, así que el arranque espera a
+  // eso. Si la librería no carga, el campo queda como una casilla normal y la persona escribe su
+  // número igual: lo que se guarda lo verifica el servidor de todos modos.
+  const muestraTel = identidad.listo && !identidad.telefono;
+  React.useEffect(() => {
+    if (!muestraTel || !cajaTel.current || iti.current) return;
+    let vivo = true;
+    (async () => {
+      try {
+        const [{ default: intlTelInput }, { default: es }] = await Promise.all([
+          import("intl-tel-input"),
+          import("intl-tel-input/locale/es"),
+        ]);
+        if (!vivo || !cajaTel.current) return;
+        iti.current = intlTelInput(cajaTel.current, {
+          initialCountry: paisDelNavegador(navigator.language || (navigator.languages || [])[0]),
+          // "Buscar", "Cerrar" y los textos de la lista en castellano, y los nombres de los países
+          // también: la librería los saca del navegador con countryNameLocale.
+          uiTranslations: es,
+          countryNameLocale: "es",
+          // Los países de los que viene su gente, arriba de todo, para no scrollear 200 banderas.
+          countryOrder: ["ar", "mx", "co", "cl", "pe", "uy", "br", "ve", "ec", "bo", "py", "es", "us"],
+          // Escribe su número como lo escribe en su país; lo que se guarda es el internacional.
+          numberDisplayFormat: "NATIONAL",
+          // El código de país no se muestra aparte: la bandera ya lo dice, como en el ejemplo que
+          // pasó ella. Lo que se guarda sigue siendo el número internacional completo.
+          separateDialCode: false,
+          formatAsYouType: true,
+          placeholderNumberPolicy: "AGGRESSIVE",
+          loadUtils: () => import("intl-tel-input/utils"),
+        });
+        const leer = () => {
+          const n = iti.current?.getNumber() || "";
+          setF((x) => (x.telefono === n ? x : { ...x, telefono: n }));
+        };
+        cajaTel.current.addEventListener("input", leer);
+        cajaTel.current.addEventListener("countrychange", leer);
+        cajaTel.current.addEventListener("blur", () => setTelTocado(true));
+      } catch (e) {
+        console.error("15min: no cargó el campo de teléfono:", e.message);
+      }
+    })();
+    return () => { vivo = false; };
+  }, [muestraTel]);
+
   const completo = f.cuando && f.probado.length && f.invertir && identidad.listo &&
     (identidad.conocido || f.email.trim()) &&
     (identidad.telefono || telefonoValido(f.telefono));
@@ -203,20 +234,14 @@ export default function QuinceMinutos({ agenda, embebida }) {
             </Campo>
           </>
         ) : null}
-        {identidad.listo && !identidad.telefono ? (
+        {muestraTel ? (
           <Campo>
             <Label>Tu WhatsApp *</Label>
-            <Input
-              type="tel"
-              inputMode="tel"
-              required
-              value={formatearTelefono(f.telefono)}
-              onChange={(e) => ponerTel(e.target.value)}
-              onBlur={() => setTelTocado(true)}
-              placeholder="+54 9 (11) 5555-5555"
-            />
+            <CajaTel>
+              <input ref={cajaTel} type="tel" name="telefono" autoComplete="tel" />
+            </CajaTel>
             {telTocado && !telefonoValido(f.telefono) ? (
-              <Aviso>Va con el código de país adelante y tu número completo, sin el 0. Así: +54 9 (11) 5555-5555</Aviso>
+              <Aviso>Ese número quedó corto. Elegí tu país en la bandera y escribí tu WhatsApp completo, sin el 0.</Aviso>
             ) : null}
           </Campo>
         ) : null}
@@ -300,6 +325,17 @@ const Opcion = styled.button.attrs({ type: "button" })`
 const Otro = styled.button.attrs({ type: "button" })`
   background: none; border: 0; padding: 0; font: inherit; color: #cc5a50;
   text-decoration: underline; cursor: pointer;
+`;
+const CajaTel = styled.div`
+  .iti { width: 100% }
+  input {
+    width: 100%; background: #fff; border: 1px solid #d8ced2; border-radius: 9px;
+    padding: 13px 14px; font-size: 16px; color: #1a1518; font-family: inherit;
+    &:focus { outline: none; border-color: #cc5a50 }
+  }
+  .iti__country-list, .iti__dropdown-content { border-radius: 9px; border-color: #d8ced2; font-size: 15px }
+  .iti__country.iti__highlight, .iti__country:hover { background: #fdeeec }
+  .iti__search-input { padding: 11px 13px; font-size: 15px }
 `;
 const Aviso = styled.p` font-size: 13.5px; color: #b03a2e; margin: 8px 0 0; line-height: 1.45; `;
 const Error = styled.p` font-size: 14.5px; color: #b03a2e; background: #fdeeec; border-radius: 9px; padding: 10px 12px; `;

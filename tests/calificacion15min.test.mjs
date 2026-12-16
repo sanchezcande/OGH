@@ -3,8 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   CANAL, CUANDO, INVERTIR, PROBADO, PROBADO_EXCLUSIVO,
-  canalDeLink, codigoDePais, formatearTelefono, marcadas, normalizarTelefono, semaforo,
-  telefonoValido, unaOpcion,
+  canalDeLink, marcadas, normalizarTelefono, paisDelNavegador, semaforo, telefonoValido, unaOpcion,
 } from "../lib/calificacion.js";
 
 const pagina = () => readFileSync(new URL("../pages/15min.js", import.meta.url), "utf8");
@@ -29,32 +28,27 @@ test("un teléfono sin código de país no pasa, lo escriba como lo escriba", ()
 // Cande, 16/12: "podrías formatearlo visualmente tipo que ya tenga el + por default y que separe
 // código país". Son dos casillas con el + fijo, y el código viene puesto según el idioma del
 // navegador: el argentino no tiene que acordarse de que es 54.
-test("el teléfono se escribe en una sola casilla, con el + puesto", () => {
-  assert.equal(codigoDePais("es-AR"), "54");
-  assert.equal(codigoDePais("pt-BR"), "55");
-  assert.equal(codigoDePais("en-US"), "1");
-  assert.equal(codigoDePais("es-419"), null, "lo que no conocemos queda vacío, no se adivina");
+test("el campo del teléfono es el de la bandera y la lista de países", () => {
   const src = pagina();
-  assert.match(src, /placeholder="\+54 9 \(11\) 5555-5555"/, "el ejemplo vive en el placeholder");
-  assert.match(src, /value=\{formatearTelefono\(f\.telefono\)\}/, "una sola casilla, formateada sola");
-  assert.ok(!/Código de país"/.test(src), "no hay dos casillas: eso quedó feo y lo sacó ella");
-  assert.ok(!/<Ok>/.test(src), "y no hay renglón gris explicando: alcanza el placeholder y el formato");
+  // Cande, 16/12, con una captura de intl-tel-input: "así lo quiero". Las banderas, los nombres de
+  // los países, el ejemplo de cada país y el formato mientras escribe los pone la librería: hacer
+  // eso a mano para 200 países es justamente lo que salió mal dos veces hoy.
+  assert.match(src, /import\("intl-tel-input"\)/, "el campo lo maneja intl-tel-input");
+  assert.match(src, /loadUtils/, "sin utils no formatea ni valida por país");
+  assert.match(src, /countryNameLocale: "es"/, "los países se leen en castellano");
+  assert.match(src, /uiTranslations: es/, "y el buscador también");
+  assert.match(src, /countryOrder: \["ar"/, "Argentina primero: de ahí viene la mayoría");
+  assert.match(src, /separateDialCode: false/, "el código no va aparte, la bandera ya lo dice");
+  assert.ok(!/<Ok>/.test(src), "no hay renglón gris explicando: alcanza el ejemplo del placeholder");
 });
 
-// "un solo text area pero que quede separado con espacios guiones parentesis y con el + puesto"
-// (Cande, 16/12).
-test("el número se separa solo, con paréntesis y guion", () => {
-  assert.equal(formatearTelefono("+5491155555555"), "+54 9 (11) 5555-5555");
-  assert.equal(formatearTelefono("+541155555555"), "+54 (11) 5555-5555");
-  assert.equal(formatearTelefono("+13055550199"), "+1 (305) 555-0199");
-  assert.equal(formatearTelefono("+525512345678"), "+52 (55) 1234-5678");
-  assert.equal(formatearTelefono("+5511987654321"), "+55 (11) 98765-4321");
-  assert.equal(formatearTelefono("+34612345678"), "+34 (612) 345-678");
-  assert.equal(formatearTelefono(""), "+", "la casilla arranca con el + puesto");
-  assert.equal(formatearTelefono("+549"), "+54 9", "mientras escribe no se le adelanta un paréntesis vacío");
-  // Formatear es solo para la pantalla: lo que se guarda no lleva nada de esto.
-  assert.equal(normalizarTelefono(formatearTelefono("+5491155555555")), "+5491155555555");
-  assert.equal(telefonoValido(formatearTelefono("+5491155555555")), true);
+// El país con el que abre el campo sale del navegador, para no hacerla buscar en una lista de 200.
+test("el campo abre en el país de la persona", () => {
+  assert.equal(paisDelNavegador("es-AR"), "ar");
+  assert.equal(paisDelNavegador("en-US"), "us");
+  assert.equal(paisDelNavegador("pt-BR"), "br");
+  assert.equal(paisDelNavegador("es"), "ar", "sin país en el idioma, arranca en Argentina");
+  assert.equal(paisDelNavegador(""), "ar");
 });
 
 test("el teléfono se verifica en los dos lados, no solo en la pantalla", () => {
