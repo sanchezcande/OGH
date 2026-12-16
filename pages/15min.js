@@ -23,6 +23,13 @@ import { useTrampa } from "../lib/trampaForm";
 //
 // Y nadie queda afuera: conteste lo que conteste, el botón lo lleva a reservar. El filtro no es un
 // portón, es que a Cande le llegue el semáforo antes de la llamada (pages/api/califica.js).
+//
+// Acá NO se piden ni el nombre ni el mail (Cande, 16/12: "el nombre ya lo tenemos", "el mail
+// también, del form en el que mandan el cv"). Los pide Google en la reserva, que son obligatorios de
+// su formulario y NO se pueden precargar desde acá: probado el 16/12 con name=, email=,
+// prefill_name=, firstName=, invitee_name= y guestName=, los campos siguen vacíos. Así que pedirlos
+// de este lado era hacérselos escribir dos veces. El mail que sirve para cruzar con `compras` lo
+// resuelve el servidor por el navegador o la charla de Instagram (pages/api/califica.js).
 const AGENDA = "https://calendar.app.google/fKLo7QZ8E1LakX9o7";
 // El mismo calendario, en la version que Google deja meter adentro de otra pagina (Insertar > gv=true).
 // Sale de seguir el redirect del link corto de arriba: son el MISMO horario, no dos agendas.
@@ -42,7 +49,7 @@ export async function getServerSideProps() {
 }
 
 export default function QuinceMinutos({ agenda, embebida }) {
-  const [f, setF] = useState({ nombre: "", email: "", telefono: "", cuando: "", probado: [], invertir: "" });
+  const [f, setF] = useState({ telefono: "", cuando: "", probado: [], invertir: "" });
   const [yendo, setYendo] = useState(false);
   const [reservando, setReservando] = useState(false);
   const [error, setError] = useState("");
@@ -55,8 +62,8 @@ export default function QuinceMinutos({ agenda, embebida }) {
   const [telTocado, setTelTocado] = useState(false);
   const cajaTel = React.useRef(null);
   const iti = React.useRef(null);
-  // listo = ya preguntamos si lo conocemos. Hasta que no vuelva, no se muestran nombre y mail, para
-  // no mostrarlos y escondérselos en la cara a la persona que ya mandó el CV.
+  // listo = ya preguntamos si lo conocemos. Hasta que no vuelva no se muestra el campo del teléfono,
+  // para no mostrárselo y sacárselo en la cara al que ya lo dejó en el formulario de /devs.
   const [identidad, setIdentidad] = useState({ listo: false, conocido: false, nombre: null, telefono: false });
   const { campos: camposTrampa, trampa } = useTrampa();
 
@@ -79,8 +86,8 @@ export default function QuinceMinutos({ agenda, embebida }) {
     } catch {}
   }, []);
 
-  // Si ya mandó el CV por /devs, el nombre y el mail ya los tenemos: no se los volvemos a pedir
-  // (Cande, 16/12). Si no lo conocemos, o si la consulta falla, salen los dos campos como siempre.
+  // Lo único que preguntamos acá es si ya tenemos su WhatsApp de cuando mandó el CV por /devs. Si
+  // lo tenemos, no se lo pedimos de nuevo; si no, o si la consulta falla, sale el campo.
   React.useEffect(() => {
     let vivo = true;
     (async () => {
@@ -113,8 +120,6 @@ export default function QuinceMinutos({ agenda, embebida }) {
     return { ...x, probado: sinExclusivo.includes(id) ? sinExclusivo.filter((p) => p !== id) : [...sinExclusivo, id] };
   });
 
-  // Si ya lo conocemos no hace falta el mail. Si no, sí: es la única llave que después junta esta
-  // respuesta con una compra.
   // El campo existe recién cuando sabemos que no tenemos su teléfono, así que el arranque espera a
   // eso. Si la librería no carga, el campo queda como una casilla normal y la persona escribe su
   // número igual: lo que se guarda lo verifica el servidor de todos modos.
@@ -161,7 +166,6 @@ export default function QuinceMinutos({ agenda, embebida }) {
   }, [muestraTel]);
 
   const completo = f.cuando && f.probado.length && f.invertir && identidad.listo &&
-    (identidad.conocido || f.email.trim()) &&
     (identidad.telefono || telefonoValido(f.telefono));
 
   async function enviar(e) {
@@ -222,18 +226,6 @@ export default function QuinceMinutos({ agenda, embebida }) {
       <Caja onSubmit={enviar}>
         <H1>Antes de agendar, tres preguntas</H1>
 
-        {identidad.listo && !identidad.conocido ? (
-          <>
-            <Campo>
-              <Label>Tu nombre</Label>
-              <Input value={f.nombre} onChange={(e) => set("nombre", e.target.value)} placeholder="Ariel Gómez" />
-            </Campo>
-            <Campo>
-              <Label>Tu email *</Label>
-              <Input type="email" required value={f.email} onChange={(e) => set("email", e.target.value)} placeholder="ariel@gmail.com" />
-            </Campo>
-          </>
-        ) : null}
         {muestraTel ? (
           <Campo>
             <Label>Tu WhatsApp *</Label>
@@ -245,38 +237,6 @@ export default function QuinceMinutos({ agenda, embebida }) {
             ) : null}
           </Campo>
         ) : null}
-        {identidad.conocido ? (
-          <Campo>
-            <Chico>
-              Te tengo de tu formulario{identidad.nombre ? `, ${identidad.nombre}` : ""}.{" "}
-              <Otro onClick={() => setIdentidad({ ...identidad, conocido: false, nombre: null })}>No soy yo</Otro>
-            </Chico>
-          </Campo>
-        ) : null}
-
-
-        <Campo>
-          <Label>Cuándo querés que esto cambie? *</Label>
-          {CUANDO.map((o) => (
-            <Opcion key={o.id} $on={f.cuando === o.id} onClick={() => set("cuando", o.id)}>{o.texto}</Opcion>
-          ))}
-        </Campo>
-
-        <Campo>
-          <Label>Qué probaste hasta ahora? *</Label>
-          <Chico>Marcá todo lo que hayas hecho</Chico>
-          {PROBADO.map((o) => (
-            <Opcion key={o.id} $on={f.probado.includes(o.id)} onClick={() => marcar(o.id)}>{o.texto}</Opcion>
-          ))}
-        </Campo>
-
-        <Campo>
-          <Label>Si en la llamada vemos que tiene sentido, estás en posición de invertir en resolverlo ahora? *</Label>
-          {INVERTIR.map((o) => (
-            <Opcion key={o.id} $on={f.invertir === o.id} onClick={() => set("invertir", o.id)}>{o.texto}</Opcion>
-          ))}
-        </Campo>
-
         {trampa}
         {error ? <Error>{error}</Error> : null}
         <Enviar type="submit" disabled={!completo || yendo}>
@@ -306,12 +266,6 @@ const H1 = styled.h1` font-size: 28px; line-height: 1.2; margin: 0 0 10px; `;
 const Bajada = styled.p` font-size: 16px; color: #5a4b51; margin: 0 0 32px; line-height: 1.5; `;
 const Campo = styled.div` margin-bottom: 28px; `;
 const Label = styled.label` display: block; font-size: 15.5px; font-weight: 600; margin-bottom: 10px; line-height: 1.4; `;
-const Chico = styled.p` font-size: 13.5px; color: #8a7a80; margin: -4px 0 10px; `;
-const Input = styled.input`
-  width: 100%; background: #fff; border: 1px solid #d8ced2; border-radius: 9px;
-  padding: 13px 14px; font-size: 16px; color: #1a1518;
-  &:focus { outline: none; border-color: #cc5a50 }
-`;
 const Opcion = styled.button.attrs({ type: "button" })`
   display: block; width: 100%; text-align: left; cursor: pointer;
   margin-bottom: 8px; padding: 13px 15px; font-size: 15.5px; line-height: 1.35;
@@ -321,10 +275,6 @@ const Opcion = styled.button.attrs({ type: "button" })`
   color: ${(p) => (p.$on ? "#b03a2e" : "#1a1518")};
   font-weight: ${(p) => (p.$on ? 600 : 400)};
   &:hover { border-color: #cc5a50 }
-`;
-const Otro = styled.button.attrs({ type: "button" })`
-  background: none; border: 0; padding: 0; font: inherit; color: #cc5a50;
-  text-decoration: underline; cursor: pointer;
 `;
 const CajaTel = styled.div`
   .iti { width: 100% }

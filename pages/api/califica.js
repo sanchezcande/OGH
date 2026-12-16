@@ -18,8 +18,8 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 
-  // Son tres preguntas de opciones y, al que no conocemos, el mail: se llenan rápido, así que el
-  // piso es de 2 segundos y no de 3 como el de /devs, que tiene 15 campos.
+  // Son tres preguntas de opciones y, al que no conocemos, el WhatsApp: se llenan rápido, así que
+  // el piso es de 2 segundos y no de 3 como el de /devs, que tiene 15 campos.
   const limpio = await revisar(req, { segundos: 2 });
   if (!limpio.ok) {
     if (limpio.callar) return res.status(200).json({ ok: true });
@@ -31,6 +31,9 @@ export default async function handler(req, res) {
   const invertir = unaOpcion(INVERTIR, d.invertir);
   const probado = marcadas(d.probado);
   const canal = unaOpcion(CANAL, d.canal);
+  // El mail NO se pide en pantalla desde el 16/12: lo pide Google en la reserva y no se puede
+  // precargar. Acá se sigue aceptando por si algún día vuelve a venir en el cuerpo, pero el que
+  // vale es el que resuelve el servidor más abajo con quienPaga().
   const email = String(d.email || "").trim().toLowerCase();
 
   // Las tres son obligatorias: un formulario de calificación con preguntas opcionales no califica

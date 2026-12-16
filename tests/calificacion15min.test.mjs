@@ -69,13 +69,18 @@ test("el canal sale del link y ya no es una pregunta", () => {
 });
 
 // Cande, 16/12: "el nombre ya lo tenemos", "el mail también teóricamente, del form en el que mandan
-// el cv", "si ya viene del form de devs que no vuelva a aparecer acá".
-test("al que ya mandó el CV no se le vuelve a pedir nombre ni mail", () => {
-  assert.match(pagina(), /identidad\.listo && !identidad\.conocido/, "los campos salen solo si no lo conocemos");
-  assert.match(pagina(), /api\/te-conozco/, "la página pregunta si ya lo tenemos");
+// el cv" y, esa misma noche, "el nombre y mail completalos vos con los datos que ya vienen del form
+// de devs". Precargarlos en la reserva de Google no se puede (probado con name=, email=,
+// prefill_name=, firstName=, invitee_name= y guestName=: los campos siguen vacíos), y Google los
+// pide siempre. Así que la página no los pregunta: los pide Google una sola vez y el mail que sirve
+// para cruzar con `compras` lo resuelve el servidor.
+test("la página no pide nombre ni mail: los pide Google una sola vez", () => {
+  const src = pagina();
+  assert.ok(!/Tu nombre/.test(src), "el nombre no se pregunta más acá");
+  assert.ok(!/Tu email/.test(src), "el mail tampoco");
+  assert.ok(!/type="email"/.test(src), "y no quedó ninguna casilla de mail suelta");
+  assert.match(src, /api\/te-conozco/, "la página sigue preguntando si ya tenemos su WhatsApp");
   assert.match(api(), /quienPaga\(\{ sid: d\.sid, ig \}\)/, "y el servidor busca el mail solo, sin pedírselo");
-  assert.ok(!/EMAIL_RE\.test\(email\)\) return/.test(api().replace(/email &&[^\n]*\n/, "")),
-    "sin mail en el cuerpo la API no puede rebotar: ese dato lo pone el servidor");
 });
 
 // El filtro no es un portón: conteste lo que conteste, reserva igual (Cande, 15/12).
