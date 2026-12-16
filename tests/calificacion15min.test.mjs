@@ -83,6 +83,19 @@ test("la página no pide nombre ni mail: los pide Google una sola vez", () => {
   assert.match(api(), /quienPaga\(\{ sid: d\.sid, ig \}\)/, "y el servidor busca el mail solo, sin pedírselo");
 });
 
+// El 16/12 saqué el nombre y el mail de la pantalla y en el mismo corte se fueron las tres
+// preguntas: la página quedó pidiendo un WhatsApp y nada más, y los tests pasaron igual porque
+// miraban lib/calificacion.js y no lo que se dibuja. Esto es lo que lo habría frenado.
+test("las tres preguntas están en la pantalla, no solo en el archivo de opciones", () => {
+  const src = pagina();
+  assert.match(src, /CUANDO\.map/, "falta la pregunta de cuándo");
+  assert.match(src, /PROBADO\.map/, "falta la de qué probaste");
+  assert.match(src, /INVERTIR\.map/, "falta la de invertir");
+  assert.match(src, /Cuándo querés que esto cambie/);
+  assert.match(src, /Qué probaste hasta ahora/);
+  assert.match(src, /estás en posición de invertir/);
+});
+
 // El filtro no es un portón: conteste lo que conteste, reserva igual (Cande, 15/12).
 test("el semáforo marca pero no deja a nadie afuera", () => {
   assert.equal(semaforo({ cuando: "ya", probado: ["cvs"], invertir: "si" }), "verde");

@@ -237,6 +237,28 @@ export default function QuinceMinutos({ agenda, embebida }) {
             ) : null}
           </Campo>
         ) : null}
+
+        <Campo>
+          <Label>Cuándo querés que esto cambie? *</Label>
+          {CUANDO.map((o) => (
+            <Opcion key={o.id} $on={f.cuando === o.id} onClick={() => set("cuando", o.id)}>{o.texto}</Opcion>
+          ))}
+        </Campo>
+
+        <Campo>
+          <Label>Qué probaste hasta ahora? *</Label>
+          {PROBADO.map((o) => (
+            <Opcion key={o.id} $on={f.probado.includes(o.id)} onClick={() => marcar(o.id)}>{o.texto}</Opcion>
+          ))}
+        </Campo>
+
+        <Campo>
+          <Label>Si en la llamada vemos que tiene sentido, estás en posición de invertir en resolverlo ahora? *</Label>
+          {INVERTIR.map((o) => (
+            <Opcion key={o.id} $on={f.invertir === o.id} onClick={() => set("invertir", o.id)}>{o.texto}</Opcion>
+          ))}
+        </Campo>
+
         {trampa}
         {error ? <Error>{error}</Error> : null}
         <Enviar type="submit" disabled={!completo || yendo}>
