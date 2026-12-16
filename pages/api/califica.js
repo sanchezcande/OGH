@@ -47,7 +47,7 @@ export default async function handler(req, res) {
   // solo en la pantalla. Si no viene, abajo se busca el de su formulario de /devs.
   const telefono = normalizarTelefono(d.telefono);
   if (telefono && !telefonoValido(telefono)) {
-    return res.status(400).json({ error: "El teléfono tiene que empezar con el código de país, así: +54 9 11 5555 5555" });
+    return res.status(400).json({ error: "Al WhatsApp le falta el código de país. Ejemplo: +54 (9) 11 5555 5555" });
   }
 
   // El id de la charla del agente de Instagram, si llegó con su link (/15min?ig=&f=). Solo entra si
