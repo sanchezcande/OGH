@@ -263,7 +263,7 @@ test("lo que cuenta el lead se entiende con tildes, sin tildes, en mayúsculas y
 });
 
 test("lo que parece una crisis o falta de plata y no lo es", () => {
-  const nada = ["hay mucha deuda técnica", "es por la crisis del sector", "me da ansiedad la entrevista técnica", "no estoy apurado", "no me alcanza el tiempo", "trabajo en una empresa grande", "soy dev backend"];
+  const nada = ["hay mucha deuda técnica", "es por la crisis del sector", "me da ansiedad la entrevista técnica", "Estoy en ambas situaciones, a veces me gana la ansiedad, otras veces busco tranquilo pero no ha salido ni una entrevista", "También he tomado esto como un poco de catarsis y decirme será que me toca comenzar por mi cuenta y me da como miedo jajaja pero me lo he pensado mucho también", "no estoy apurado", "no me alcanza el tiempo", "trabajo en una empresa grande", "soy dev backend"];
   for (const t of nada) assert.deepEqual(Object.values(senales([t])).filter(Boolean), [], t);
 });
 
