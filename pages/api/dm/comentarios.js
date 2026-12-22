@@ -23,6 +23,8 @@
 // Desde el 03/12 contesta también "TRABAJO" (el link de la llamada de 15 minutos, lib/dm/comentarios.js, TEXTO_TRABAJO).
 // Va aparte y apagado, igual que ENTREVISTA: se prende con dm_config "comentarios" en
 // { ..., trabajo: { activo: true, desde: "<fecha ISO>" } }. Lo prende Cande, porque esto le escribe a personas reales.
+// Desde el 22/12, "AUMENTO" (el CTA nuevo, la misma agenda, TEXTO_AUMENTO), con su llave:
+// { ..., aumento: { activo: true, desde: "<fecha ISO>" } }. También lo prende Cande.
 //
 // Desde el 22/11 contesta también "ENTREVISTA" (el webinar gratis del 1/12, lib/dm/comentarios.js, TEXTO_ENTREVISTA).
 // Va aparte y apagado: se prende con dm_config "comentarios" en
@@ -38,7 +40,7 @@ import { ajustes, guardarConfig, hayBase, leerConfig } from "../../../lib/dm/bas
 import { contestarComentarios } from "../../../lib/dm/comentarios";
 import {
   anotarComentario, anotarEnDuda, anotarYaContestado, comentariosEnLaBase, comentariosParaReintentar, contarComentarios, entrevistaPrendida, soltarComentario, soltarDuda,
-  trabajoPrendido,
+  trabajoPrendido, aumentoPrendido,
   tablaComentarios, tomarComentario, tomarPublica, usuariosConDm,
 } from "../../../lib/dm/comentariosBase";
 
@@ -71,6 +73,7 @@ export default async function handler(req, res) {
   if (aj.modo === "apagado") return res.status(200).json({ ok: true, motivo: "el agente está apagado" });
   const entrevista = entrevistaPrendida(ajuste);
   const trabajo = trabajoPrendido(ajuste);
+  const aumento = aumentoPrendido(ajuste);
 
   try {
     const cuentas = await contestarComentarios({
@@ -84,11 +87,12 @@ export default async function handler(req, res) {
       avisar: avisarDm,
       entrevista,
       trabajo,
+      aumento,
       tope: Number.isInteger(ajuste.tope) && ajuste.tope > 0 ? ajuste.tope : TOPE_POR_VUELTA,
       mediosQueMira: MEDIOS_POR_VUELTA,
       paginasDeMedios: PAGINAS_DE_MEDIOS,
       // Sin ids ni textos en el registro: Instagram los repite en sus errores.
-      registrar: (motivo, e) => console.error("dm: un comentario con CV, DEV, ENTREVISTA o TRABAJO no se pudo contestar", motivo, e?.code ?? "", e?.subcode ?? ""),
+      registrar: (motivo, e) => console.error("dm: un comentario con CV, DEV, ENTREVISTA, TRABAJO o AUMENTO no se pudo contestar", motivo, e?.code ?? "", e?.subcode ?? ""),
     });
     return res.status(200).json({ ok: true, ...cuentas, total: await contarComentarios() });
   } catch (e) {

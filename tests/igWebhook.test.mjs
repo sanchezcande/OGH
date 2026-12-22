@@ -20,7 +20,7 @@ import { avisos, respuesta } from "./dobles/preparar.mjs";
 const {
   comentariosDelEvento, contestarDelWebhook, desafioDeVerificacion, firmaDeMeta, firmaValidaDeMeta, webhookConfigurado,
 } = await import("../lib/dm/webhookIg.js");
-const { RESPUESTAS_PUBLICAS, TEXTO_CV, TEXTO_ENTREVISTA } = await import("../lib/dm/comentarios.js");
+const { RESPUESTAS_PUBLICAS, TEXTO_AUMENTO, TEXTO_CV, TEXTO_ENTREVISTA } = await import("../lib/dm/comentarios.js");
 
 const SECRETO = "app-secret-de-prueba";
 const TOKEN = "verify-token-de-prueba";
@@ -103,7 +103,7 @@ test("el mismo comentario repetido en el aviso se cuenta una vez", () => {
 /* ---------- contestar ---------- */
 
 /** Dobles de Instagram y de la base. `fallas` es el error que tira el envío de ese comentario. */
-function armar({ fallas = {}, fallasPublicas = {}, conDm = [], conDmEntrevista = [] } = {}) {
+function armar({ fallas = {}, fallasPublicas = {}, conDm = [], conDmEntrevista = [], conDmAumento = [] } = {}) {
   const publicas = [];
   const tomados = [];
   const anotados = [];
@@ -136,7 +136,7 @@ function armar({ fallas = {}, fallasPublicas = {}, conDm = [], conDmEntrevista =
         return true;
       },
       // Como la base: con "entrevista", si ya tiene el DM del webinar; sin tipo, el de CV.
-      async tieneDmDeCV(u, tipo = null) { return (tipo === "entrevista" ? conDmEntrevista : conDm).includes(String(u).toLowerCase()); },
+      async tieneDmDeCV(u, tipo = null) { return (tipo === "entrevista" ? conDmEntrevista : tipo === "aumento" ? conDmAumento : conDm).includes(String(u).toLowerCase()); },
     },
     avisar: async (titulo, campos) => { avisos.push(`${titulo} ${JSON.stringify(campos)}`); },
   };
@@ -353,6 +353,43 @@ test("ENTREVISTA: tener la lista de CV no la frena; tener ya el link del webinar
   assert.equal(conCV.pedidos.length, 1);
   const conLink = armar({ conDmEntrevista: ["undev"] });
   const r = await contestarDelWebhook({ ig: conLink.ig, base: conLink.base, comentarios: comentariosDelEvento(aviso(comentario({ text: "ENTREVISTA" }))), avisar: conLink.avisar, entrevista: WEBINAR, ahora: enLaSemana });
+  assert.deepEqual(conLink.pedidos, []);
+  assert.equal(r.ya_tenia, 1);
+});
+
+/* ---------- AUMENTO (22/12) ---------- */
+
+const DESDE_HOY = { desde: "2026-12-22T00:00:00Z", hasta: null };
+const hoy = () => new Date("2026-12-22T15:00:00Z");
+
+test("AUMENTO prendido: el webhook manda la agenda, anotado como aumento", async () => {
+  const d = armar();
+  const r = await contestarDelWebhook({ ig: d.ig, base: d.base, comentarios: comentariosDelEvento(aviso(comentario({ text: "holaa aumento!" }))), avisar: d.avisar, aumento: DESDE_HOY, ahora: hoy });
+  assert.deepEqual(d.pedidos, [{ id: "18001", texto: TEXTO_AUMENTO }]);
+  assert.deepEqual(d.tomados, [{ id: "18001", medio: "media1", usuario: "undev", tipo: "aumento" }]);
+  assert.equal(r.enviadas, 1);
+});
+
+test("AUMENTO apagado, antes de prenderlo, o adentro de una frase: el webhook no manda nada", async () => {
+  const casos = [
+    { text: "AUMENTO", aumento: null, ahora: hoy },
+    { text: "AUMENTO", aumento: DESDE_HOY, ahora: () => new Date("2026-12-21T12:00:00Z") },
+    { text: "quiero un aumento", aumento: DESDE_HOY, ahora: hoy },
+  ];
+  for (const { text, aumento, ahora } of casos) {
+    const d = armar();
+    const r = await contestarDelWebhook({ ig: d.ig, base: d.base, comentarios: comentariosDelEvento(aviso(comentario({ text }))), avisar: d.avisar, aumento, ahora });
+    assert.deepEqual(d.pedidos, [], JSON.stringify({ text, aumento }));
+    assert.equal(r.piden, 0);
+  }
+});
+
+test("AUMENTO: tener la lista de CV no lo frena; tener ya la agenda por AUMENTO sí", async () => {
+  const conCV = armar({ conDm: ["undev"] });
+  await contestarDelWebhook({ ig: conCV.ig, base: conCV.base, comentarios: comentariosDelEvento(aviso(comentario({ text: "AUMENTO" }))), avisar: conCV.avisar, aumento: DESDE_HOY, ahora: hoy });
+  assert.equal(conCV.pedidos.length, 1);
+  const conLink = armar({ conDmAumento: ["undev"] });
+  const r = await contestarDelWebhook({ ig: conLink.ig, base: conLink.base, comentarios: comentariosDelEvento(aviso(comentario({ text: "AUMENTO" }))), avisar: conLink.avisar, aumento: DESDE_HOY, ahora: hoy });
   assert.deepEqual(conLink.pedidos, []);
   assert.equal(r.ya_tenia, 1);
 });
