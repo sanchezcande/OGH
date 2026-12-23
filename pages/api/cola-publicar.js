@@ -1,4 +1,6 @@
 import { sql } from "@vercel/postgres";
+import { avisoDelCta } from "../../lib/ctaPrendido";
+import { avisar } from "../../lib/notificar";
 
 // Publica lo que Cande dejó programado, sin depender de que su Mac esté prendida.
 //
@@ -283,6 +285,34 @@ async function publicarTT(fila) {
 
 /* ---------- el cron ---------- */
 
+/**
+ * Avisa por Telegram cuando lo que acaba de salir en Instagram pide comentar una palabra que no
+ * entrega nada (23/12/2026: tres semanas de "Comentá TRABAJO" sin una sola respuesta, ver
+ * lib/ctaPrendido.js). Solo Instagram: el cron de comentarios lee Instagram y nada más.
+ *
+ * Nunca tira y nunca frena una publicación: la agenda no se frena por una pieza. Un aviso por
+ * palabra y por día, anotado en dm_config "cta_avisado", así no le suena el celular en cada pieza.
+ */
+async function avisarSiElCtaNoContesta(fila) {
+  try {
+    if (!String(fila?.red || "").startsWith("ig")) return;
+    const { rows } = await sql`SELECT clave, valor FROM dm_config WHERE clave IN ('comentarios', 'cta_avisado')`;
+    const de = (c) => rows.find((r) => r.clave === c)?.valor || null;
+    const aviso = avisoDelCta(fila, de("comentarios"));
+    if (!aviso) return;
+    const palabra = String(aviso.campos.CTA).split(" ").pop().toLowerCase();
+    const hoy = new Date().toISOString().slice(0, 10);
+    const avisados = de("cta_avisado") || {};
+    if (avisados[palabra] === hoy) return;
+    await sql`
+      INSERT INTO dm_config (clave, valor) VALUES ('cta_avisado', ${JSON.stringify({ ...avisados, [palabra]: hoy })}::jsonb)
+      ON CONFLICT (clave) DO UPDATE SET valor = EXCLUDED.valor`;
+    await avisar(aviso.titulo, aviso.campos);
+  } catch (e) {
+    console.error("cola: no pude revisar el CTA", String(e.message || e).slice(0, 200));
+  }
+}
+
 export default async function handler(req, res) {
   const secreto = process.env.COLA_SECRET;
   const dado = req.headers.authorization || req.query.k || "";
@@ -341,6 +371,7 @@ export default async function handler(req, res) {
         continue;
       }
       await sql`UPDATE cola_publicaciones SET estado = 'ok', resultado = ${url} WHERE id = ${fila.id}`;
+      await avisarSiElCtaNoContesta(fila);
       hechas.push({ id: fila.id, red: fila.red, item: fila.item, url });
     } catch (e) {
       const msg = String(e.message || e).slice(0, 400);
