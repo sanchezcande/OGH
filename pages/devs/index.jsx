@@ -276,7 +276,7 @@ export default function RedDeDevs() {
       </Head>
       <Fondo>
         <Caja>
-          <H1>{en ? "A hundred people apply for each role. I take one." : "Me llegan cien aplicaciones por puesto y contrato a una."}</H1>
+          <H1>{en ? "The role you'll get is never posted anywhere." : "El puesto que te va a tocar no se publica en ningún lado."}</H1>
           <Bajada>
             {en ? "Join the list I search first when a project comes in." : "Entrá a la lista donde busco cuando me entra un proyecto."}
           </Bajada>
