@@ -120,6 +120,16 @@ const BLOQUES = [
     ],
   },
   {
+    // 25/12/2026: pregunta de un DM de esta semana ("que tipos de habilidades solicitan para esos puestos").
+    // Sale de DATOS: roles pedidos por empresas (12 dijeron, 7 reales), ingles y seniority de la red.
+    id: "habilidades-remoto",
+    q: "Qué habilidades piden las empresas para trabajar remoto como developer",
+    r: `Lo que me entra a mí son pocas búsquedas, y te cuento lo que veo, no el mercado entero. De las empresas que me dijeron qué rol buscan, se reparten casi parejo entre backend, frontend e IA. Lo que más separa a la gente de la red no es el stack sino el inglés: de los ${nro(DATOS.n)} que se anotaron, solo el ${coma(ing("Fluido").pct)}% dice tenerlo fluido. Y lo que termina de decidir es tener una cosa terminada que yo pueda abrir y contar qué hiciste vos en ella.`,
+    mas: [
+      "Si estás arrancando, no hace falta un proyecto grande: uno chico, terminado y explicado ya es algo que se puede abrir.",
+    ],
+  },
+  {
     id: "aplicar",
     q: "Me postulo a todo y no me llaman, qué hago",
     r: "Dejá de mandar cien iguales y cambiá una sola cosa cada veinte. Cien CVs idénticos no son cien intentos, son un intento repetido cien veces. Y revisá si el puesto tiene algo que ver con tu perfil: la mitad de las veces el problema es ese.",
