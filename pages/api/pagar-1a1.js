@@ -116,9 +116,10 @@ const LISTO = "https://docs.google.com/document/d/16OGpF3zBge4MKWxPW12FGJUdU7XMB
 // pago del dashboard. El segundo pago de 500 ("Consegui el trabajo") va aparte, cuando consigue.
 const PAYPAL_CON_PALABRA = "https://www.paypal.com/ncp/payment/VZHANJEXQNVUW";   // 473,00 USD
 const PAYPAL_DE_LISTA = "https://www.paypal.com/ncp/payment/24AG3ZF3Q5ZUN";      // 773,00 USD
-// El segundo pago, el de cuando consigue el trabajo: link creado el 26/12/2026 en su cuenta
-// Empresas, se llama "Consegui el trabajo" y cobra 500,00 USD. No lo usa ninguna ruta: se lo
-// pasa ella a mano al que ya esta adentro.
+// El 26/12/2026 Cande simplifico la oferta a 500 y 500 ("voy a hacerlo mas simple 500 y 500 ya
+// fue"): este link cobra 500,00 USD, se llama "Programa 1 a 1" y sirve para los DOS pagos. Lo
+// pasa ella a mano. Los 473 y 773 de abajo son lo que sigue cobrando el sitio: todavia no se
+// cambio nada de eso, ni aca ni en diaUno.js ni en el dashboard.
 const PAYPAL_SEGUNDO_PAGO = "https://www.paypal.com/ncp/payment/S55EYGLR4MYTY"; // 500,00 USD
 const enDolaresCon = (codigo) => (codigo ? PAYPAL_CON_PALABRA : PAYPAL_DE_LISTA);
 const VENTAS = { token: process.env.TELEGRAM_BOT_VENTAS, chat: process.env.TELEGRAM_CHAT_VENTAS };
