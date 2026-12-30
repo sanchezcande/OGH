@@ -74,6 +74,16 @@ const BLOQUES = [
     mas: [],
   },
   {
+    // 30/12/2026: un dev que hace trabajos para clientes por su cuenta, en un DM de esta semana,
+    // dudaba si ponerlo en el CV. Cifra de data/datos-devs.json (situacion: 84 de 859).
+    id: "freelance-en-el-cv",
+    q: "Cuenta en el CV si hice trabajos freelance y no tuve un empleo formal",
+    r: "Sí, va. Un proyecto para un cliente es experiencia real si lo contás como lo que fue: qué problema resolviste, qué usaste y qué cambió después. En nuestra red, de 859 devs, el 9,8% se describe como freelance con capacidad para más trabajo, así que no es una rareza. Lo que no sirve es una lista de nombres de clientes sin nada al lado: una línea por proyecto, con el resultado.",
+    mas: [
+      "Si el último trabajo formal fue hace tiempo, ordená el CV por lo que hacés hoy, no por la fecha. Lo de hace cinco años puede ir abajo y corto.",
+    ],
+  },
+  {
     id: "cuanto-cobrar",
     q: "Cuánto debería cobrar por hora",
     r: `La mediana de los ${nro(DATOS.tarifa.n)} developers de LatAm que pusieron una tarifa en nuestra red es de ${DATOS.tarifa.mediana} dólares la hora. Junior ${niv("Junior").mediana}, semi-senior ${niv("Semi-senior").mediana}, senior ${niv("Senior").mediana}, lead ${niv("Lead").mediana}. Si estás muy abajo de la mediana de tu nivel, el problema casi nunca es tu nivel.`,
