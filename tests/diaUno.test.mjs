@@ -42,8 +42,9 @@ async function abrir(pagina, ahora) {
 // EL test de los precios. Si ella cambia uno, falla este y ningún otro: se actualizan estos cuatro
 // números, se mira que el link de PayPal cobre eso, y listo. 10/12/2026, textual suyo: "773/473
 // entonces mejor" (773 de entrada, 473 con la palabra, 500 con el primer sueldo).
-test("los precios de hoy: 773 de entrada y 1.273 en total", () => {
-  assert.deepEqual([REGULAR.usd, REGULAR.primerPago], [1273, 773]);
+// 30/12/2026: "500 y 500 !!!!!!!", 500 de entrada y 500 con el primer sueldo.
+test("los precios de hoy: 500 de entrada y 1.000 en total", () => {
+  assert.deepEqual([REGULAR.usd, REGULAR.primerPago], [1000, 500]);
   assert.equal(REGULAR.paypal, PAYPAL_VIVO);
   // La oferta fundador ya no corre (terminó el 3/12): su link apunta al vivo a propósito, así nadie
   // cae en una página muerta de PayPal si abre un link viejo.
